@@ -51,6 +51,13 @@ export default function TermsGate({ children, destination = "fitness", tierSignu
     }
   }
 
+  function goToEndOfTerms() {
+    const el = scroller.current;
+    if (!el) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: "instant" });
+    handleScroll();
+  }
+
   async function continueToSignup() {
     if (!reachedBottom || !agreed || !emailIsValid || isSaving) return;
 
@@ -119,7 +126,7 @@ export default function TermsGate({ children, destination = "fitness", tierSignu
         <p className="eyebrow">{isSignedIn ? "MEMBERSHIP REACTIVATION" : "NEW SUBSCRIBER · STEP 1 OF 3"}</p>
         <h1>Review the Terms & Conditions</h1>
         <p>
-          Read the complete terms below. The agreement checkbox unlocks only after you scroll to the end.
+          Review the complete terms below. Scroll to the end of the terms panel, or use the Go to end of Terms & Conditions button near the agreement checkbox.
         </p>
       </div>
 
@@ -154,6 +161,7 @@ export default function TermsGate({ children, destination = "fitness", tierSignu
       </div>
 
       <div
+        id="signup-terms-document"
         className="terms-scroll"
         ref={scroller}
         onScroll={handleScroll}
@@ -198,6 +206,17 @@ export default function TermsGate({ children, destination = "fitness", tierSignu
           </span>
         </div>
 
+        <button
+          type="button"
+          className="secondary-button full-button"
+          aria-controls="signup-terms-document"
+          onClick={goToEndOfTerms}
+          disabled={isSaving}
+          style={{ marginBottom: 16 }}
+        >
+          Go to end of Terms &amp; Conditions
+        </button>
+
         <label className={reachedBottom ? "check-row" : "check-row disabled"}>
           <input
             type="checkbox"
@@ -211,12 +230,14 @@ export default function TermsGate({ children, destination = "fitness", tierSignu
           <span>{TERMS_ACCEPTANCE_TEXT}</span>
         </label>
 
-        {!reachedBottom && (
-          <p className="status-note">Scroll through the complete Terms & Conditions to unlock agreement.</p>
-        )}
-        {reachedBottom && !agreed && (
-          <p className="status-note success">You reached the end. Check the agreement box to continue.</p>
-        )}
+        <div aria-live="polite">
+          {!reachedBottom && (
+            <p className="status-note">Review the terms above, then tap Go to end of Terms &amp; Conditions to enable the agreement checkbox.</p>
+          )}
+          {reachedBottom && !agreed && (
+            <p className="status-note success">You reached the end. Check the agreement box to continue.</p>
+          )}
+        </div>
 
         <div className="verification-reminder" role="note" aria-label="Verification email reminder">
           <strong>{isSignedIn ? "Your existing login will be reused" : "First-time signup reminder"}</strong>
