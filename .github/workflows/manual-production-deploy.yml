@@ -5,6 +5,11 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      sync_pickaxe:
+        description: 'Explicitly synchronize Fitness Coach prompt (not needed for website changes)'
+        type: boolean
+        default: false
 
 jobs:
   build-and-deploy:
@@ -43,6 +48,7 @@ jobs:
         run: vercel pull --yes --environment=production --token="${{ secrets.VERCEL_TOKEN }}"
 
       - name: Sync compact Pickaxe coach configuration
+        if: github.event_name == 'workflow_dispatch' && inputs.sync_pickaxe == true
         id: sync_pickaxe
         continue-on-error: true
         env:
@@ -54,7 +60,7 @@ jobs:
         run: echo "Pickaxe prompt sync was deferred because the configured workspace credential was rejected. Continuing the app deployment without changing the live Pickaxe prompt."
 
       - name: Upload pre-compact Pickaxe prompt backup
-        if: always()
+        if: github.event_name == 'workflow_dispatch' && inputs.sync_pickaxe == true && always()
         uses: actions/upload-artifact@v4
         with:
           name: pickaxe-coach-prompt-backup
