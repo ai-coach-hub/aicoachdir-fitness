@@ -45,17 +45,11 @@ export default function TermsGate({ children, destination = "fitness", tierSignu
   function handleScroll() {
     const el = scroller.current;
     if (!el) return;
-    const tolerance = 10;
-    if (el.scrollTop + el.clientHeight >= el.scrollHeight - tolerance) {
+    // Allow only a small rounding tolerance for fractional scroll positions on mobile.
+    const maxScroll = el.scrollHeight - el.clientHeight;
+    if (maxScroll > 0 && el.scrollTop >= maxScroll - 2) {
       setReachedBottom(true);
     }
-  }
-
-  function goToEndOfTerms() {
-    const el = scroller.current;
-    if (!el) return;
-    el.scrollTo({ top: el.scrollHeight, behavior: "instant" });
-    handleScroll();
   }
 
   async function continueToSignup() {
@@ -126,7 +120,7 @@ export default function TermsGate({ children, destination = "fitness", tierSignu
         <p className="eyebrow">{isSignedIn ? "MEMBERSHIP REACTIVATION" : "NEW SUBSCRIBER · STEP 1 OF 3"}</p>
         <h1>Review the Terms & Conditions</h1>
         <p>
-          Review the complete terms below. Scroll to the end of the terms panel, or use the Go to end of Terms & Conditions button near the agreement checkbox.
+          Read the complete terms in the scrollable box below. The agreement checkbox unlocks only after you manually scroll to the bottom.
         </p>
       </div>
 
@@ -160,13 +154,19 @@ export default function TermsGate({ children, destination = "fitness", tierSignu
         <div><span>Renewal</span><strong>Automatic until canceled</strong></div>
       </div>
 
+      <div id="signup-terms-instructions" style={{ margin: "0 22px 12px", color: "#eef7ff", fontWeight: 600 }}>
+        Scroll inside the Terms &amp; Conditions box below to read the complete agreement. ↓
+      </div>
       <div
         id="signup-terms-document"
         className="terms-scroll"
         ref={scroller}
         onScroll={handleScroll}
         tabIndex={0}
-        aria-label="Terms and Conditions. Scroll to the end to enable agreement."
+        role="region"
+        aria-label="Terms and Conditions"
+        aria-describedby="signup-terms-instructions"
+        style={{ height: "clamp(240px, 55vh, 510px)", overflowY: "scroll", overflowX: "hidden", touchAction: "pan-y", scrollBehavior: "auto", borderColor: "rgba(112,218,106,.55)", scrollbarWidth: "auto" }}
       >
         {children}
         <div className="terms-end">
@@ -206,17 +206,6 @@ export default function TermsGate({ children, destination = "fitness", tierSignu
           </span>
         </div>
 
-        <button
-          type="button"
-          className="secondary-button full-button"
-          aria-controls="signup-terms-document"
-          onClick={goToEndOfTerms}
-          disabled={isSaving}
-          style={{ marginBottom: 16 }}
-        >
-          Go to end of Terms &amp; Conditions
-        </button>
-
         <label className={reachedBottom ? "check-row" : "check-row disabled"}>
           <input
             type="checkbox"
@@ -232,7 +221,7 @@ export default function TermsGate({ children, destination = "fitness", tierSignu
 
         <div aria-live="polite">
           {!reachedBottom && (
-            <p className="status-note">Review the terms above, then tap Go to end of Terms &amp; Conditions to enable the agreement checkbox.</p>
+            <p className="status-note">Scroll inside the Terms &amp; Conditions box above until you reach the end to enable the agreement checkbox.</p>
           )}
           {reachedBottom && !agreed && (
             <p className="status-note success">You reached the end. Check the agreement box to continue.</p>
