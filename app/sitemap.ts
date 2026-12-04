@@ -24,6 +24,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 1,
     },
+    ...["ai-fitness-coach", "ai-budgeting-coach", "ai-life-coach"].map((slug) => ({
+      url: `${SITE_ORIGIN}/${slug}`,
+    })),
     {
       url: `${SITE_ORIGIN}/terms`,
       lastModified,
