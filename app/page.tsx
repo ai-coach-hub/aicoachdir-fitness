@@ -127,11 +127,13 @@ export default function HomePage() {
             />
           </div>
           <div className="live-coach-copy">
-            <p className="eyebrow">AI COACHING FOR FITNESS</p>
+            <Link href="/ai-fitness-coach" className={styles.coachInfoLink} aria-label="About ai coaching for fitness">
+              <p className="eyebrow">AI COACHING FOR FITNESS</p>
             <h2>Build a stronger fitness routine that works for you.</h2>
             <p>
               Get personalized guidance for workouts, progress, and staying consistent with your goals.
             </p>
+            </Link>
             <div className="cta-row">
               <Link href="/fitness/signup?destination=fitness" className="primary-button">Start Fitness Coach</Link>
               <Link href="/fitness/chat?view=workouts" className="secondary-button">My Workouts</Link>
@@ -153,11 +155,13 @@ export default function HomePage() {
             />
           </div>
           <div className="live-coach-copy">
-            <p className="eyebrow">AI COACHING FOR BUDGETING</p>
+            <Link href="/ai-budgeting-coach" className={styles.coachInfoLink} aria-label="About ai coaching for budgeting">
+              <p className="eyebrow">AI COACHING FOR BUDGETING</p>
             <h2>Take control of your budget and plan with confidence.</h2>
             <p>
               Get practical guidance for monthly planning, tracking spending, and making informed financial decisions.
             </p>
+            </Link>
             <div className="cta-row">
               <Link href="/fitness/signup?destination=budget-coach" className="primary-button">Start Budgeting Coach</Link>
               <Link href="/budgeting/launch?destination=tracker" className="secondary-button">My Budget</Link>
@@ -181,11 +185,13 @@ export default function HomePage() {
               />
             </div>
             <div className="live-coach-copy">
+              <Link href="/ai-life-coach" className={styles.coachInfoLink} aria-label="About ai coaching for life">
               <p className="eyebrow">AI COACHING FOR LIFE</p>
               <h2>Build stronger habits, reflect on goals, and move forward.</h2>
               <p>
                 Get personalized guidance for daily routines, meaningful goals, and personal growth.
               </p>
+            </Link>
               <div className="cta-row">
                 {lifeAvailable ? <Link href="/life" className="primary-button">Start Life Coach</Link> : <a href="https://www.aicoachdir.com/fitness/login" className="primary-button">Open Life Coach on live site</a>}
               </div>
