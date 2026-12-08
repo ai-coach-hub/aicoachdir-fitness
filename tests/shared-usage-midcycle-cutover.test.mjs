@@ -37,6 +37,7 @@ function scenario({cutover=midCutover,seed=null,periodStart=begin,periodEnd=endi
     {id:"sub_Existing123",customer:"cus_Existing123",status:"active"}},
   "./stripeUsagePeriod":{stripeUsageWindowFromVerifiedRecord:()=>({ok:true,periodStart,periodEnd})},
   "./sharedUsageMemberIdentity":{sharedUsageMemberKey:()=>walletMember},
+  "./prepaidPaidWallet":{isPrepaidSubscription:()=>false,resolvePrepaidUsage:async()=>{throw Error("Legacy fixture must not enter prepaid resolution");}},
   "./sharedUsagePriceApproval":{approvedSharedPriceIds:()=>["price_ExistingPlan"]}
  };
  const mod={exports:{}};
