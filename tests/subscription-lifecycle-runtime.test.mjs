@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import vm from "node:vm";
 import ts from "typescript";
 import { readFile } from "node:fs/promises";
+import {membershipOffer,prepaidMonthlyWindows} from "../lib/prepaidMembership.mjs";
 
 async function loadModule(path, dependencies) {
   const source = await readFile(new URL("../" + path, import.meta.url), "utf8");
@@ -26,6 +27,8 @@ async function loadModule(path, dependencies) {
 
 async function stripeLifecycle(stripeRequest) {
   return loadModule("lib/stripeMembershipState.ts", {
+    "@/lib/prepaidPriceCatalog":{prepaidSelectionForPrice:()=>null},
+    "@/lib/prepaidMembership.mjs":{membershipOffer,prepaidMonthlyWindows},
     "@/lib/stripeServer": {
       stripeRequest,
       stripeSubscriptionIsActive: (state) => state === "active" || state === "trialing",
