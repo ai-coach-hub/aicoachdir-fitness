@@ -4,6 +4,7 @@ import {
   FITNESS_PLAN,
   FITNESS_PRICE,
   tierTermsSelection,
+  membershipAcceptanceText,
   TERMS_ACCEPTANCE_TEXT,
   TERMS_PATH,
   TERMS_SOURCE_PATH,
@@ -11,6 +12,8 @@ import {
 } from "@/lib/termsAcceptance";
 import { ensureTermsAcceptanceSchema } from "@/lib/termsAcceptanceDb";
 import {newTierSignupsEnabled} from "@/lib/newTierCatalog";
+import {prepaidSignupsEnabled} from "@/lib/prepaidPriceCatalog";
+import {parseBillingMonths} from "@/lib/prepaidCommerce.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -78,8 +81,11 @@ export async function POST(request: Request) {
 
   const input = body as Record<string, unknown>;
   const email = normalizeEmail(input.email);
-  const selection = newTierSignupsEnabled() ? tierTermsSelection(input.tier) : null;
-  if(newTierSignupsEnabled() && !selection)return jsonError("Please select a valid monthly plan before accepting the Terms.",400);
+  const months=parseBillingMonths(input.billingMonths);
+  if(months===null||(months!==1&&!prepaidSignupsEnabled()))return jsonError("Please select an available billing interval.",400);
+  const selection = newTierSignupsEnabled() ? (months===1?tierTermsSelection(input.tier):tierTermsSelection(input.tier,months)) : null;
+  if(newTierSignupsEnabled() && !selection)return jsonError("Please select a valid membership plan before accepting the Terms.",400);
+  const acceptanceText=months===1?TERMS_ACCEPTANCE_TEXT:membershipAcceptanceText(input.tier,months);
   const chosenPlan = selection?.plan || FITNESS_PLAN;
   const chosenPrice = selection?.price || FITNESS_PRICE;
   const chosenMessages = selection?.includedUses || FITNESS_INCLUDED_USES;
@@ -152,7 +158,7 @@ export async function POST(request: Request) {
         ${email},
         ${clientAcceptedAt}::timestamptz,
         ${TERMS_VERSION},
-        ${TERMS_ACCEPTANCE_TEXT},
+        ${acceptanceText},
         ${chosenPlan},
         ${chosenPrice},
         ${chosenMessages},

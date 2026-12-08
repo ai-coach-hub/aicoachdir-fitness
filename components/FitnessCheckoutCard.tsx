@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import {tierTermsSelection} from "@/lib/termsAcceptance";
+import type {BillingMonths} from "@/lib/prepaidMembership.mjs";
 
-export default function FitnessCheckoutCard({ destination = "fitness", tierSignupsEnabled = false,initialTier = "growth" }: { destination?: "fitness" | "budget-coach"; tierSignupsEnabled?: boolean; initialTier?: string }) {
+export default function FitnessCheckoutCard({ destination = "fitness", tierSignupsEnabled = false,initialTier = "growth",billingMonths=1 }: { destination?: "fitness" | "budget-coach"; tierSignupsEnabled?: boolean; initialTier?: string;billingMonths?:BillingMonths }) {
   const tier=initialTier;
+  const selection=tierTermsSelection(tier,billingMonths);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [errorAction, setErrorAction] = useState<{
@@ -22,7 +25,7 @@ export default function FitnessCheckoutCard({ destination = "fitness", tierSignu
         method: "POST",
         headers: { "Content-Type": "application/json" },
         cache: "no-store",
-        body: JSON.stringify({ destination, ...(tierSignupsEnabled ? {tier} : {}) }),
+        body: JSON.stringify({ destination, ...(tierSignupsEnabled ? {tier,billingMonths} : {}) }),
       });
       const data = (await response.json().catch(() => null)) as
         | {
@@ -59,9 +62,10 @@ export default function FitnessCheckoutCard({ destination = "fitness", tierSignu
       <p className="eyebrow">MEMBERSHIP · SECURE CHECKOUT</p>
       <h1 id="fitness-checkout-heading">Confirm your AI Coach Directory membership</h1>
       {tierSignupsEnabled ? <>
-        <p>Choose a monthly membership. Every plan includes Fitness, Budgeting, and Life Coach.</p>
-        <p><strong>{({starter:"Starter — $9/month · 100 messages",growth:"Growth — $15/month · 200 messages",premium:"Premium — $25/month · 400 messages",elite:"Elite — $35/month · 600 messages"} as Record<string,string>)[tier]}</strong></p>
-        <p>To select another plan, return to <a href="/fitness/signup">Review plans and Terms</a> before checkout.</p>
+        <p>Every plan includes Fitness, Budgeting, and Life Coach.</p>
+        <p><strong>{selection?.plan} · {selection?.price} · {selection?.includedUses} messages/month</strong></p>
+        {billingMonths!==1&&<p>Paid in full upfront. Your message allowance resets each month, and renewal occurs at the selected billing interval until canceled.</p>}
+        <p>To select another plan, return to <a href={`/fitness/signup?destination=${destination}&tier=${tier}&billingMonths=${billingMonths}`}>Review plans and Terms</a> before checkout.</p>
       </> : <p>Your existing sign-in will be kept. Continue to secure checkout for the $15/month AI Coach Directory membership, which includes Fitness, Budgeting, and Life Coach with 400 AI Coach Messages per month. If you are returning after cancellation, your existing account stays the same.</p>}
 
       <button

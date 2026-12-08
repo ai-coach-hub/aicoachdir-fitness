@@ -24,3 +24,6 @@ Owner-approved 2026-12-08: preserve the current four-tier monthly prices and mon
 7. Only after passing and owner release approval: create/verify live prices, set separate release flag/catalog, stage production deployment, verify exact deployment and publish. No live customer charges or production flags changed in this branch.
 
 Test command: node --test tests/prepaid-membership.test.mjs
+
+## Stage 2 — sandbox catalog and checkout binding
+All 12 sandbox prices created and read-back verified on 2026-12-08 in AI Coach Directory Testing. Separate catalog recorded in `lib/prepaidCommerce.mjs`. Existing sandbox monthly prices unchanged. New Terms selection, durable exact upfront amount and renewal consent, account redirects, checkout price verification, and reservation binding staged. Preview read-only endpoint `/api/billing/prepaid-preview` checks all 12 prices with test credentials; no checkout or database writes in that endpoint. Production prepaid purchase flag and paid-term ledger approval remain OFF. Do not activate until the paid wallet, refunds/disputes, renewal/cancellation and end-to-end sandbox checks pass. Existing monthly terms retain their old acceptance text/version. Initial term changes for paid prepaid customers remain disabled pending separate policy and testing.
