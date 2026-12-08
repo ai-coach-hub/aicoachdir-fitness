@@ -44,6 +44,7 @@ export default async function ManageSubscriptionPage({ searchParams }: ManageSub
   let lookupFailed = false;
   let linkedMember = false;
   let canResume = false;
+  let prepaid:NonNullable<Awaited<ReturnType<typeof getVerifiedSubscription>>>['prepaid']=null;
 
   if (email && user && emailVerified) {
     try {
@@ -74,6 +75,7 @@ export default async function ManageSubscriptionPage({ searchParams }: ManageSub
           });
           if (live) {
             billingState = live.state;
+            prepaid=live.prepaid;
             canResume = live.state === "canceling" && live.cancelAtPeriodEnd;
           }
         }
@@ -131,6 +133,7 @@ export default async function ManageSubscriptionPage({ searchParams }: ManageSub
               <p role="alert">Secure billing management could not open. Your membership and saved work are unchanged. Please use Contact Support below if the issue persists. You do not need to start another subscription.</p>
             ) : null}
 
+            {prepaid&&<div className="verification-reminder"><strong>{prepaid.name} · {prepaid.months===12?"Annual":prepaid.months+" months"}</strong><p>${(prepaid.amountCents/100).toFixed(2)} {prepaid.months===12?"annually":"every "+prepaid.months+" months"}. {billingState==="canceling"?"Paid access ends":"Next scheduled renewal"} {new Date(prepaid.periodEnd).toLocaleDateString("en-US",{timeZone:"America/Chicago",month:"long",day:"numeric",year:"numeric"})}.</p><p>Message allowances reset monthly, separate from your billing interval.</p></div>}
             {billingState === "canceling" ? (
               <>
                 <p><strong>Cancellation scheduled.</strong> Your subscription is still active through the paid period. You can restore renewal without paying again now.</p>
@@ -182,7 +185,7 @@ export default async function ManageSubscriptionPage({ searchParams }: ManageSub
             ) : null}
           </>
         )}
-        {tierChangesEnabled() && user && emailVerified ? <TierChangeClient /> : null}
+        {tierChangesEnabled() && user && emailVerified && !prepaid ? <TierChangeClient /> : null}
         <details style={{ marginTop: 24 }}>
           <summary style={{ cursor: "pointer" }}>Contact Support</summary>
           {contactConfigured ? (

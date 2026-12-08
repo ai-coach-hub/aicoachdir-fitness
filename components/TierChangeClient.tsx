@@ -13,7 +13,7 @@ export default function TierChangeClient(){
   const r=await fetch('/api/billing/tier-change/current',{cache:'no-store'}),data=await r.json();
   if(!data.ok){setMessage(data.reason);return;}
   setPlans(data.plans);setCurrent(data.currentTier);setPending(data.pending);
-  setMessage(data.currentTier==='grandfathered'?'Your grandfathered membership keeps its existing price and benefits.':data.pending?.state==='scheduled'?'Your plan change is scheduled for your next renewal.':data.pending?.state==='awaiting_payment'?'Your payment is being confirmed. Check status below.':'');
+  setMessage(data.currentTier==='prepaid'?'Your prepaid membership retains its paid term. Contact support to discuss plan changes.':data.currentTier==='grandfathered'?'Your grandfathered membership keeps its existing price and benefits.':data.pending?.state==='scheduled'?'Your plan change is scheduled for your next renewal.':data.pending?.state==='awaiting_payment'?'Your payment is being confirmed. Check status below.':'');
  }
  useEffect(()=>{refresh().catch(()=>setMessage('We could not load your plan. Please refresh.'));},[]);
  async function post(path:string,body:unknown){
@@ -35,7 +35,7 @@ export default function TierChangeClient(){
   <h2 id="change-plan-title">Choose your plan</h2>
   {current&&<div className="tier-change-current"><span>Your current plan</span><strong>{title(current)}</strong></div>}
   {message&&<p role="status">{message}</p>}
-  {current&&current!=='grandfathered'&&!pending&&!quote&&<>
+  {current&&current!=='grandfathered'&&current!=='prepaid'&&!pending&&!quote&&<>
    <p className="tier-change-intro">Select a membership to review your options.</p>
    <div className="tier-change-plan-list" role="group" aria-label="Choose a new monthly membership">
     {plans.filter(p=>p.tier!==current).map(p=>{
