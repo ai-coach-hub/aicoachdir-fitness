@@ -35,6 +35,7 @@ function verifyFixture({row=base(),verified=true,revokeOnRefresh=false,env="prod
   "./stripeServer":{stripeRequest:async()=>{throw Error("No Stripe network in unit test")}},
   "./stripeUsagePeriod":{stripeUsageWindowFromVerifiedRecord:()=>({ok:false})},
   "./sharedUsageMemberIdentity":{sharedUsageMemberKey:()=> "member_"+"a".repeat(64)},
+  "./prepaidPaidWallet":{isPrepaidSubscription:()=>false,resolvePrepaidUsage:async()=>{throw Error("Legacy fixture must not enter prepaid resolution");}},
   "./sharedUsagePriceApproval":{approvedSharedPriceIds:()=>[]}
  };
  runInNewContext(js,{
