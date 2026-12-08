@@ -33,6 +33,7 @@ function world({periodStart=oldStart,cutover=launch,mode="rolling_renewal",openi
     {id:"sub_Verified",customer:"cus_Verified",status:subscriptionStatus}},
   "./stripeUsagePeriod":{stripeUsageWindowFromVerifiedRecord:()=>({ok:true,periodStart,periodEnd:nextEnd})},
   "./sharedUsageMemberIdentity":{sharedUsageMemberKey:()=>memberKey},
+  "./prepaidPaidWallet":{isPrepaidSubscription:()=>false,resolvePrepaidUsage:async()=>{throw Error("Legacy fixture must not enter prepaid resolution");}},
   "./sharedUsagePriceApproval":{approvedSharedPriceIds:()=>approvedPrice?["price_Approved"]:[]}
  };
  const env={VERCEL_ENV:"production",SHARED_USAGE_GATE_ENABLED:"true",
