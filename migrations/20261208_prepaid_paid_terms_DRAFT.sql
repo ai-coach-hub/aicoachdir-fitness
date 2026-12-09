@@ -1,4 +1,4 @@
--- DRAFT: test on a separate Neon branch before any production migration.
+-- Applied to the verified Neon production branch on 2026-12-09 after isolated validation and owner approval.
 BEGIN;
 CREATE TABLE IF NOT EXISTS public.ai_prepaid_paid_terms (
  invoice_id text PRIMARY KEY CHECK(invoice_id ~ '^in_[A-Za-z0-9]+$'),
