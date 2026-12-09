@@ -3,6 +3,7 @@ import {stripeRequest} from "./stripeServer";
 import {stripeUsageWindowFromVerifiedRecord} from "./stripeUsagePeriod";
 import {sharedUsageMemberKey} from "./sharedUsageMemberIdentity";
 import {approvedSharedPriceIds} from "./sharedUsagePriceApproval";
+import {isPrepaidSubscription,resolvePrepaidUsage} from "./prepaidPaidWallet";
 
 // Production activation requires separate, explicit deployment configuration.
 // Off by default. Preview is pinned to the private Life Coach branch/database.
@@ -122,6 +123,8 @@ async function resolveCurrentSharedUsageWithState(email:string):Promise<QuotaPer
   const sub=await stripeRequest("/subscriptions/"+encodeURIComponent(subscriptionId));
   if(sub.id!==subscriptionId || sub.customer!==customerId ||
      !["active","trialing"].includes(String(sub.status||"")))return null;
+  // Recognized prepaid subscriptions never fall through to grandfathered access.
+  if(isPrepaidSubscription(sub))return resolvePrepaidUsage(sub,memberKey,customerId,subscriptionId);
   // Tier prices consume only an already paid, durable wallet. Never create
   // a new higher allowance merely because Stripe's subscription changed.
   if(process.env.VERCEL_ENV==="production" && process.env.PRODUCTION_TIER_TRANSACTIONS_ENABLED==="true"){

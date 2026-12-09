@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
+import {publicTiers,newTierSignupsEnabled} from "@/lib/newTierCatalog";
+import {prepaidSignupsEnabled} from "@/lib/prepaidPriceCatalog";
+import {parseBillingMonths} from "@/lib/prepaidCommerce.mjs";
 import FitnessMemberLoginClient from "@/components/FitnessMemberLoginClient";
 import { getFitnessMembership, memberHasFitnessAccess, refreshLinkedMembershipStatus, restoreVerifiedHistoricalBillingForMember } from "@/lib/fitnessMembershipDb";
 
@@ -18,7 +21,7 @@ export const metadata: Metadata = {
 };
 
 type LoginPageProps = {
-  searchParams: Promise<{ destination?: string | string[] }>;
+  searchParams: Promise<{ destination?: string | string[];tier?:string;billingMonths?:string }>;
 };
 
 function primaryEmail(user: Awaited<ReturnType<typeof currentUser>>) {
@@ -91,8 +94,12 @@ export default async function MemberLoginPage({
 
   if (user && hasAccess && !destination) redirect("/dashboard");
 
+  const chosenTier=publicTiers.find(t=>t.tier===params.tier)?.tier;
+  const months=parseBillingMonths(params.billingMonths);
+  const checkoutSelection=newTierSignupsEnabled()&&chosenTier&&months!==null&&(months===1||prepaidSignupsEnabled())&&(destination==="fitness"||destination==="budget-coach");
+  if(user&&!hasAccess&&!paymentNeedsAttention&&!accessCheckFailed&&checkoutSelection)redirect(`/fitness/subscribe?destination=${destination}&tier=${chosenTier}&billingMonths=${months}`);
   const loginReturnUrl = destination
-    ? `/fitness/login?destination=${encodeURIComponent(destination)}`
+    ? `/fitness/login?destination=${encodeURIComponent(destination)}${checkoutSelection?`&tier=${chosenTier}&billingMonths=${months}`:""}`
     : "/fitness/login";
 
   return (

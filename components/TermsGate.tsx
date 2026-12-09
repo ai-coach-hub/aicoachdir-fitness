@@ -8,15 +8,19 @@ import {
   FITNESS_PLAN,
   FITNESS_PRICE,
   tierTermsSelection,
+  membershipAcceptanceText,
   TERMS_ACCEPTANCE_TEXT,
   TERMS_VERSION,
 } from "@/lib/termsAcceptance";
+import {BILLING_TERMS,membershipOffer,type BillingMonths} from "@/lib/prepaidMembership.mjs";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export default function TermsGate({ children, destination = "fitness", tierSignupsEnabled = false }: { children: ReactNode; destination?: "fitness" | "budget-coach"; tierSignupsEnabled?: boolean }) {
-  const [tier,setTier]=useState("growth");
-  const selected=tierSignupsEnabled?tierTermsSelection(tier):null;
+export default function TermsGate({ children, destination = "fitness", tierSignupsEnabled = false, prepaidEnabled=false,initialTier="growth",initialMonths=1 }: { children: ReactNode; destination?: "fitness" | "budget-coach"; tierSignupsEnabled?: boolean; prepaidEnabled?:boolean; initialTier?:string; initialMonths?:BillingMonths }) {
+  const [tier,setTier]=useState(initialTier);
+  const [months,setMonths]=useState<BillingMonths>(prepaidEnabled?initialMonths:1);
+  const selected=tierSignupsEnabled?(months===1?tierTermsSelection(tier):tierTermsSelection(tier,months)):null;
+  const consent=months===1?TERMS_ACCEPTANCE_TEXT:membershipAcceptanceText(tier,months);
   const scroller = useRef<HTMLDivElement | null>(null);
   const filledFromLogin = useRef(false);
   const { isSignedIn, user } = useUser();
@@ -68,6 +72,7 @@ export default function TermsGate({ children, destination = "fitness", tierSignu
           email: normalizedEmail,
           clientAcceptedAt,
           ...(tierSignupsEnabled?{tier}:{}),
+          ...(prepaidEnabled?{billingMonths:months}:{}),
         }),
       });
 
@@ -90,7 +95,7 @@ export default function TermsGate({ children, destination = "fitness", tierSignu
         termsVersion: TERMS_VERSION,
         acceptedAt: result.acceptedAt,
         clientAcceptedAt,
-        acceptanceText: TERMS_ACCEPTANCE_TEXT,
+        acceptanceText: consent,
         plan: selected?.plan || FITNESS_PLAN,
         price: selected?.price || FITNESS_PRICE,
         includedUses: selected?.includedUses || FITNESS_INCLUDED_USES,
@@ -102,7 +107,7 @@ export default function TermsGate({ children, destination = "fitness", tierSignu
         // Browser storage is only a secondary convenience. The server record already exists.
       }
 
-      const tierQuery=tierSignupsEnabled?`&tier=${tier}`:"";
+      const tierQuery=tierSignupsEnabled?`&tier=${tier}${months!==1?`&billingMonths=${months}`:""}`:"";
       window.location.assign(
         isSignedIn
           ? `/fitness/subscribe?destination=${destination}${tierQuery}`
@@ -124,8 +129,12 @@ export default function TermsGate({ children, destination = "fitness", tierSignu
         </p>
       </div>
 
+      {tierSignupsEnabled&&prepaidEnabled&&<fieldset className="terms-tier-chooser" disabled={isSaving}>
+        <legend>Billing frequency</legend>
+        <div style={{display:"flex",flexWrap:"wrap",gap:8}}>{BILLING_TERMS.map(t=><button key={t.months} type="button" aria-pressed={months===t.months} className={months===t.months?"primary-button":"secondary-button"} onClick={()=>{setMonths(t.months);setAgreed(false);setSaveError("");}}>{t.label}{t.discount>0?` · Save ${t.discount}%`:""}</button>)}</div>
+      </fieldset>}
       {tierSignupsEnabled && <fieldset className="terms-tier-chooser" disabled={isSaving}>
-        <legend>Choose your monthly membership</legend>
+        {prepaidEnabled?<legend>Choose your membership</legend>:<legend>Choose your monthly membership</legend>}
         <div className="terms-tier-options">
           {([
             {id:"starter",name:"Starter",price:"$9",messages:100},
@@ -141,8 +150,9 @@ export default function TermsGate({ children, destination = "fitness", tierSignu
                 <strong>{plan.name}</strong>
                 <span className="terms-tier-radio-mark" aria-hidden="true" />
               </span>
-              <span className="terms-tier-price">{plan.price}<small>/month</small></span>
-              <span className="terms-tier-messages">{plan.messages} AI Coach messages</span>
+              <span className="terms-tier-price">{months===1?plan.price:`${(membershipOffer(plan.id,months)!.monthlyEquivalentCents/100).toFixed(2)}`}<small>/month</small></span>
+              {months!==1&&<span>{tierTermsSelection(plan.id,months)?.price} billed upfront</span>}
+              <span className="terms-tier-messages">{plan.messages} AI Coach messages{months!==1?" / month":""}</span>
             </label>
           ))}
         </div>
@@ -151,7 +161,7 @@ export default function TermsGate({ children, destination = "fitness", tierSignu
         <div><span>Plan</span><strong>{selected?.plan || FITNESS_PLAN}</strong></div>
         <div><span>Price</span><strong>{selected?.price || FITNESS_PRICE} </strong></div>
         <div><span>AI Coach Messages</span><strong>{selected?.includedUses || FITNESS_INCLUDED_USES} messages / month</strong></div>
-        <div><span>Renewal</span><strong>Automatic until canceled</strong></div>
+        <div><span>Renewal</span><strong>Automatic until canceled{months!==1?` · ${months===12?"Annually":`Every ${months} months`}`:""}</strong></div>
       </div>
 
       <div id="signup-terms-instructions" style={{ margin: "0 22px 12px", color: "#eef7ff", fontWeight: 600 }}>
@@ -216,7 +226,7 @@ export default function TermsGate({ children, destination = "fitness", tierSignu
               setSaveError("");
             }}
           />
-          <span>{TERMS_ACCEPTANCE_TEXT}</span>
+          <span>{consent}</span>
         </label>
 
         <div aria-live="polite">

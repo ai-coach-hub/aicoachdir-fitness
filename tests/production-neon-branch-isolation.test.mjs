@@ -73,6 +73,7 @@ function wallet({branch=PROD_BRANCH,env=live}={}){
       periodEnd:new Date(Date.now()+86400000).toISOString()
     })},
     "./sharedUsageMemberIdentity":{sharedUsageMemberKey:()=> "member_"+ "a".repeat(64)},
+    "./prepaidPaidWallet":{isPrepaidSubscription:()=>false,resolvePrepaidUsage:async()=>{throw Error("Legacy fixture must not enter prepaid resolution");}},
     "./sharedUsagePriceApproval":{approvedSharedPriceIds:()=>["price_Approved123"]}
   });
   return {api,calls};

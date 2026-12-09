@@ -1,0 +1,11 @@
+export type Tier = "starter" | "growth" | "premium" | "elite";
+export type BillingMonths = 1 | 3 | 6 | 12;
+export type Plan = Readonly<{tier:Tier; name:string; cents:number; messages:number}>;
+export type Term = Readonly<{months:BillingMonths; discount:number; interval:"month"|"year"; intervalCount:number; label:string}>;
+export type Offer = Plan & Term & {monthlyEquivalentCents:number;totalCents:number;savingsCents:number};
+export type VerifiedPrepaidSelection = {customerId:string;subscriptionId:string;priceId:string;tier:Tier;months:3|6|12;live:boolean};
+export const TIER_CATALOG: readonly Plan[];
+export const BILLING_TERMS: readonly Term[];
+export function membershipOffer(tier:unknown,months:unknown):Offer|null;
+export function priceMatchesOffer(price:unknown,expectedPriceId:unknown,tier:unknown,months:unknown,live:unknown):boolean;
+export function prepaidMonthlyWindows(subscription:unknown,expected:VerifiedPrepaidSelection):{periodStart:string;periodEnd:string;limitUses:number}[]|null;

@@ -1,5 +1,7 @@
 import { currentUser } from "@clerk/nextjs/server";
 import {checkedNewTierPrice,newTierSignupsEnabled} from "@/lib/newTierCatalog";
+import {checkedPrepaidPrice,prepaidSignupsEnabled} from "@/lib/prepaidPriceCatalog";
+import {parseBillingMonths,billingMetadataMatches} from "@/lib/prepaidCommerce.mjs";
 import { NextResponse } from "next/server";
 import { currentMembershipTermsId } from "@/lib/currentMembershipTerms";
 import {
@@ -31,14 +33,18 @@ function checkoutProblem(error: string, status: number, actionUrl?: string, acti
 export async function POST(request: Request) {
   let destination: "fitness" | "budget-coach" = "fitness";
   let requestedTier: unknown = null;
+  let requestedMonths:unknown=undefined;
   try {
-    const payload = (await request.json()) as { destination?: unknown; tier?: unknown };
+    const payload = (await request.json()) as { destination?: unknown; tier?: unknown;billingMonths?:unknown };
     requestedTier = payload.tier;
+    requestedMonths=payload.billingMonths;
     if (payload.destination === "budget-coach") destination = "budget-coach";
   } catch {
     // Fitness is the default destination.
   }
 
+  const months=parseBillingMonths(requestedMonths);
+  if(months===null||(months!==1&&!prepaidSignupsEnabled()))return checkoutProblem("The selected billing interval is not available.",400);
   const destinationQuery = destination;
   const destinationUrl = destination === "budget-coach"
     ? "/budgeting/launch?destination=coach"
@@ -75,7 +81,7 @@ export async function POST(request: Request) {
 
   let acceptanceId = "";
   try {
-    acceptanceId = newTierSignupsEnabled() ? await currentMembershipTermsId(email,requestedTier) : await currentMembershipTermsId(email);
+    acceptanceId = newTierSignupsEnabled() ? (months===1?await currentMembershipTermsId(email,requestedTier):await currentMembershipTermsId(email,requestedTier,months)) : await currentMembershipTermsId(email);
   } catch {
     return checkoutProblem("We could not verify your Terms acceptance. No charge was attempted.", 503);
   }
@@ -91,7 +97,7 @@ export async function POST(request: Request) {
     // When tiers are released, a selected, verified tier is required. Do not
     // silently fall back to the legacy $15/400 product for new subscribers.
     const tiersLive = newTierSignupsEnabled();
-    const tier = tiersLive ? await checkedNewTierPrice(requestedTier, stripeRequest) : null;
+    const tier = tiersLive ? (months===1?await checkedNewTierPrice(requestedTier, stripeRequest):await checkedPrepaidPrice(requestedTier,months,stripeRequest)) : null;
     const priceId = tier ? tier.priceId : (await ensureStripeBillingResources(origin)).priceId;
     const existing = await getFitnessMembership(email);
     const storedCustomerId = String(existing?.stripe_customer_id || "");
@@ -143,6 +149,7 @@ export async function POST(request: Request) {
       email, clerkUserId: user.id, termsAcceptanceId: acceptanceId, destination,
     });
 
+    if(tier&&reservation.termsAcceptanceId!==acceptanceId)return checkoutProblem("An earlier checkout for another agreement is still open. Please let it expire before choosing a different plan.",409);
     if (reservation.sessionId) {
       const saved = await stripeRequest(
         `/checkout/sessions/${encodeURIComponent(reservation.sessionId)}`,
@@ -153,7 +160,7 @@ export async function POST(request: Request) {
         throw new Error("A prior checkout does not match this member.");
       }
       // An old in-flight checkout for another tier must not be silently reused.
-      if (tier && String(metadata.member_tier || "") !== tier.tier)
+      if (tier && !billingMetadataMatches(metadata,tier.tier,months,priceId,acceptanceId))
         return checkoutProblem("An earlier checkout for another plan is still open. Please complete or let it expire before choosing a different plan.",409);
       if (saved.status === "open" && reservation.checkoutUrl.startsWith("https://checkout.stripe.com/")) {
         return NextResponse.json(
@@ -188,10 +195,14 @@ export async function POST(request: Request) {
     body.set("success_url",
       `${origin}/fitness/checkout/success?session_id={CHECKOUT_SESSION_ID}&destination=${reservation.destination}`);
     body.set("cancel_url",
-      `${origin}/fitness/subscribe?destination=${reservation.destination}`);
+      `${origin}/fitness/subscribe?destination=${reservation.destination}${tier?`&tier=${tier.tier}&billingMonths=${months}`:""}`);
     if (tier) {
       body.set("metadata[member_tier]",tier.tier);
       body.set("subscription_data[metadata][member_tier]",tier.tier);
+      body.set("metadata[member_billing_months]",String(months));
+      body.set("metadata[member_price_id]",priceId);
+      body.set("subscription_data[metadata][member_billing_months]",String(months));
+      body.set("subscription_data[metadata][member_price_id]",priceId);
     }
     body.set("metadata[member_email]", email);
     body.set("metadata[clerk_user_id]", user.id);

@@ -9,6 +9,13 @@ function loginDestination(pathname: string) {
 export default clerkMiddleware(async (auth, request) => {
   const pathname = request.nextUrl.pathname;
 
+  // This pricing preview is read-only; deny account and billing handlers.
+  if (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_GIT_COMMIT_REF === "feature/prepaid-memberships-20261208") {
+    if (pathname === "/membership-preview" || pathname === "/api/billing/prepaid-preview") return;
+    if (pathname === "/") return NextResponse.redirect(new URL("/membership-preview", request.url));
+    return new NextResponse("Read-only membership pricing preview.", {status: 404});
+  }
+
   if (!pathname.startsWith("/budget/")) return;
 
   const { userId } = await auth();

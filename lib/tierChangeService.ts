@@ -2,17 +2,19 @@ import {randomBytes} from 'node:crypto';
 import {tierMember,obj,ident,iso,type Row} from './tierChangeRuntime';
 import {stripeUsageWindowFromVerifiedRecord} from './stripeUsagePeriod';
 import {verifyWalletForTierChange} from './productionTierWalletPreflight';
+import {isPrepaidSubscription} from './prepaidPaidWallet';
 import {executeUpgrade,downgradeBody} from './tierTransactionOperations';
 
 export async function tierChangeStatus(){
  const c=await tierMember();
  await c.sql`UPDATE public.ai_tier_change_intents SET state='failed',updated_at=now() WHERE member_key=${c.memberKey} AND state='prepared' AND period_end<=now()`;
  const intents=await c.sql`SELECT id,state,target_price_id,target_limit,period_end,invoice_id FROM public.ai_tier_change_intents WHERE member_key=${c.memberKey} AND stripe_subscription_id=${String(c.sub.id)} AND state IN ('prepared','awaiting_payment','scheduled') ORDER BY created_at DESC LIMIT 1`;
- return {ok:true,currentTier:c.current?.tier||'grandfathered',plans:c.catalog.map(({tier,cents})=>({tier,cents})),pending:intents[0]?{intentId:String(intents[0].id),state:String(intents[0].state),effectiveAt:iso(intents[0].period_end)}:null};
+ return {ok:true,currentTier:c.current?.tier||(isPrepaidSubscription(c.sub)?'prepaid':'grandfathered'),plans:c.catalog.map(({tier,cents})=>({tier,cents})),pending:intents[0]?{intentId:String(intents[0].id),state:String(intents[0].state),effectiveAt:iso(intents[0].period_end)}:null};
 }
 export async function prepareTierChange(target:unknown){
  const c=await tierMember(),{sql,sub,item,current}=c;
  const next=c.catalog.find(t=>t.tier===target);
+ if(isPrepaidSubscription(sub))throw Error('Prepaid plan changes are not yet available. Contact support before changing your subscription.');
  if(!current)throw Error('Your grandfathered plan is preserved. Contact support to discuss a voluntary change.');
  if(!next||next.tier===current.tier)throw Error('Choose a different plan.');
  if(sub.cancel_at_period_end||sub.pending_update||sub.schedule)throw Error('A billing change is already pending.');

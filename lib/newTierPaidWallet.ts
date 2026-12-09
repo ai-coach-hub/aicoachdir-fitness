@@ -3,6 +3,7 @@ import {stripeRequest} from "@/lib/stripeServer";
 import {approvedLiveTierCatalog,publicTiers} from "@/lib/newTierCatalog";
 import {sharedUsageMemberKey} from "@/lib/sharedUsageMemberIdentity";
 import {stripeUsageWindowFromVerifiedRecord} from "@/lib/stripeUsagePeriod";
+import {recordPaidPrepaidTerm,isPrepaidSubscription} from "@/lib/prepaidPaidWallet";
 
 /**
  * Settle a newly purchased tier or its paid monthly renewal. Only signed
@@ -26,6 +27,7 @@ export async function settleNewTierPaidInvoice(invoiceId:string,signedWebhook:bo
   const subId=id(invoice.subscription||obj(obj(invoice.parent).subscription_details).subscription);
   if(!/^sub_[A-Za-z0-9]+$/.test(subId))return "ignored";
   const sub=await stripeRequest("/subscriptions/"+encodeURIComponent(subId));
+  if(isPrepaidSubscription(sub))return recordPaidPrepaidTerm(invoice,sub,signedWebhook);
   const items=obj(sub.items),itemList=Array.isArray(items.data)?items.data:[];
   if(itemList.length!==1||items.has_more)return "ignored";
   const priceId=id(obj(itemList[0]).price);

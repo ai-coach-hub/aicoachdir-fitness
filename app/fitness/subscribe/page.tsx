@@ -3,6 +3,8 @@ import { currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import FitnessCheckoutCard from "@/components/FitnessCheckoutCard";
 import {newTierSignupsEnabled} from "@/lib/newTierCatalog";
+import {prepaidSignupsEnabled} from "@/lib/prepaidPriceCatalog";
+import {parseBillingMonths} from "@/lib/prepaidCommerce.mjs";
 import {tierTermsSelection} from "@/lib/termsAcceptance";
 import SiteHeader from "@/components/SiteHeader";
 import { getFitnessMembership, memberHasFitnessAccess, refreshLinkedMembershipStatus, restoreVerifiedHistoricalBillingForMember } from "@/lib/fitnessMembershipDb";
@@ -44,7 +46,7 @@ function SetupProblem({ message, destination = "fitness" }: { message: string; d
 }
 
 type SubscribePageProps = {
-  searchParams: Promise<{ destination?: string | string[]; tier?: string | string[] }>;
+  searchParams: Promise<{ destination?: string | string[]; tier?: string | string[]; billingMonths?:string|string[] }>;
 };
 
 export default async function FitnessSubscribePage({ searchParams }: SubscribePageProps) {
@@ -55,8 +57,10 @@ export default async function FitnessSubscribePage({ searchParams }: SubscribePa
   const destination = rawDestination === "budget-coach" ? "budget-coach" : "fitness";
   const rawTier=Array.isArray(params.tier)?params.tier[0]:params.tier;
   const tierSignups=newTierSignupsEnabled();
-  const selection=tierSignups?tierTermsSelection(rawTier):null;
-  const tierQuery=selection?`&tier=${rawTier}`:"";
+  const months=parseBillingMonths(params.billingMonths);
+  if(months===null||(months!==1&&!prepaidSignupsEnabled()))redirect(`/fitness/signup?destination=${destination}`);
+  const selection=tierSignups?(months===1?tierTermsSelection(rawTier):tierTermsSelection(rawTier,months)):null;
+  const tierQuery=selection?`&tier=${rawTier}${months!==1?`&billingMonths=${months}`:""}`:"";
   const loginUrl = `/fitness/login?destination=${destination}${tierQuery}`;
   const signupUrl = `/fitness/signup?destination=${destination}${tierQuery}`;
   const activeDestination = destination === "budget-coach"
@@ -119,7 +123,7 @@ export default async function FitnessSubscribePage({ searchParams }: SubscribePa
 
   let acceptanceId = "";
   try {
-    acceptanceId = selection ? await currentMembershipTermsId(email,rawTier) : await currentMembershipTermsId(email);
+    acceptanceId = selection ? (months===1?await currentMembershipTermsId(email,rawTier):await currentMembershipTermsId(email,rawTier,months)) : await currentMembershipTermsId(email);
   } catch {
     return (
       <SetupProblem destination={destination} message="We could not verify your current Terms acceptance. No charge was attempted." />
@@ -130,7 +134,7 @@ export default async function FitnessSubscribePage({ searchParams }: SubscribePa
   return (
     <main className="signup-shell">
       <SiteHeader compact />
-      <FitnessCheckoutCard destination={destination} tierSignupsEnabled={tierSignups} initialTier={selection?String(rawTier):"growth"} />
+      <FitnessCheckoutCard destination={destination} tierSignupsEnabled={tierSignups} initialTier={selection?String(rawTier):"growth"} billingMonths={months} />
     </main>
   );
 }

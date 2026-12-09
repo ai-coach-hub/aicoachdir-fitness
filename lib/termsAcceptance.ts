@@ -1,4 +1,5 @@
 import { TERMS_VERSION } from "@/lib/termsMeta";
+import {parseBillingMonths,prepaidTermsSelection} from "@/lib/prepaidCommerce.mjs";
 
 export { TERMS_VERSION };
 
@@ -18,7 +19,16 @@ export const TIER_TERMS = {
   premium: {plan:"AI Coach Directory Membership — Premium",price:"$25/month",includedUses:400},
   elite: {plan:"AI Coach Directory Membership — Elite",price:"$35/month",includedUses:600},
 } as const;
-export function tierTermsSelection(tier:unknown) {
+export function tierTermsSelection(tier:unknown,billingMonths?:unknown) {
+  const months=parseBillingMonths(billingMonths);
+  if(months===null)return null;
+  if(months!==1)return prepaidTermsSelection(tier,months);
   return typeof tier==="string" && Object.prototype.hasOwnProperty.call(TIER_TERMS,tier)
     ? TIER_TERMS[tier as keyof typeof TIER_TERMS] : null;
+}
+
+export function membershipAcceptanceText(tier:unknown,billingMonths?:unknown){
+ const months=parseBillingMonths(billingMonths);
+ const prepaid=months!==null&&months!==1?prepaidTermsSelection(tier,months):null;
+ return prepaid?TERMS_ACCEPTANCE_TEXT+" "+prepaid.disclosure:TERMS_ACCEPTANCE_TEXT;
 }

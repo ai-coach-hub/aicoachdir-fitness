@@ -1,4 +1,6 @@
 import { stripeRequest, stripeSubscriptionIsActive } from "@/lib/stripeServer";
+import {prepaidSelectionForPrice} from "@/lib/prepaidPriceCatalog";
+import {membershipOffer,prepaidMonthlyWindows} from "@/lib/prepaidMembership.mjs";
 
 type StripeRecord = Record<string, unknown>;
 
@@ -74,9 +76,14 @@ export async function getVerifiedSubscription(args: {
   if (String(subscription.customer || "") !== customerId) {
     throw new Error("The saved subscription belongs to a different Stripe customer.");
   }
+  const items=stripeRecord(subscription.items),item=Array.isArray(items.data)&&items.data.length===1?stripeRecord(items.data[0]):{};
+  const selected=prepaidSelectionForPrice(stripeRecord(item.price).id);
+  const offer=selected?membershipOffer(selected.tier,selected.months):null;
+  const windows=selected?prepaidMonthlyWindows(subscription,{...selected,customerId,subscriptionId,live:true}):null;
   return {
     customerId,
     subscriptionId,
+    prepaid:offer&&windows?.length?{name:offer.name,months:offer.months,amountCents:offer.totalCents,periodEnd:windows[windows.length-1].periodEnd}:null,
     status: String(subscription.status || ""),
     state: classifyStripeSubscription(subscription),
     cancelAtPeriodEnd: subscription.cancel_at_period_end === true,

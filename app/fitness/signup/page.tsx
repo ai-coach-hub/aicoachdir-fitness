@@ -3,7 +3,9 @@ import Image from "next/image";
 import Link from "next/link";
 import TermsDocument from "@/components/TermsDocument";
 import TermsGate from "@/components/TermsGate";
-import {newTierSignupsEnabled} from "@/lib/newTierCatalog";
+import {newTierSignupsEnabled,publicTiers} from "@/lib/newTierCatalog";
+import {prepaidSignupsEnabled} from "@/lib/prepaidPriceCatalog";
+import {parseBillingMonths} from "@/lib/prepaidCommerce.mjs";
 import SiteHeader from "@/components/SiteHeader";
 
 export const metadata: Metadata = {
@@ -15,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 type SignupPageProps = {
-  searchParams: Promise<{ destination?: string | string[] }>;
+  searchParams: Promise<{ destination?: string | string[]; tier?:string; billingMonths?:string }>;
 };
 
 export default async function FitnessSignupPage({ searchParams }: SignupPageProps) {
@@ -25,6 +27,8 @@ export default async function FitnessSignupPage({ searchParams }: SignupPageProp
     : params.destination;
   const destination = rawDestination === "budget-coach" ? "budget-coach" : "fitness";
   const destinationQuery = `?destination=${destination}`;
+  const initialTier=publicTiers.find(t=>t.tier===params.tier)?.tier||"growth";
+  const initialMonths=parseBillingMonths(params.billingMonths)||1;
   return (
     <main className="signup-shell">
       <SiteHeader compact />
@@ -47,7 +51,7 @@ export default async function FitnessSignupPage({ searchParams }: SignupPageProp
         <Link href={`/fitness/login${destinationQuery}`} className="secondary-button returning-login-button">Member Login</Link>
       </section>
 
-      <TermsGate destination={destination} tierSignupsEnabled={newTierSignupsEnabled()}>
+      <TermsGate destination={destination} tierSignupsEnabled={newTierSignupsEnabled()} prepaidEnabled={prepaidSignupsEnabled()} initialTier={initialTier} initialMonths={initialMonths}>
         <TermsDocument />
       </TermsGate>
 

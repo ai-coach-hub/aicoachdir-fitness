@@ -4,6 +4,7 @@ import Link from "next/link";
 import { SignUp, useUser } from "@clerk/nextjs";
 import { useEffect, useState } from "react";
 import SiteHeader from "@/components/SiteHeader";
+import {parseBillingMonths} from "@/lib/prepaidCommerce.mjs";
 
 type StoredAcceptance = { email?: unknown };
 
@@ -23,7 +24,8 @@ function acceptedEmail() {
 export default function FitnessCreateAccountPage() {
   const destination = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("destination") === "budget-coach" ? "budget-coach" : "fitness";
   const requestedTier=typeof window!=="undefined"?new URLSearchParams(window.location.search).get("tier"):"";
-  const tierQuery=requestedTier&&["starter","growth","premium","elite"].includes(requestedTier)?`&tier=${requestedTier}`:"";
+  const months=typeof window!=="undefined"?parseBillingMonths(new URLSearchParams(window.location.search).get("billingMonths")??undefined):1;
+  const tierQuery=requestedTier&&["starter","growth","premium","elite"].includes(requestedTier)?`&tier=${requestedTier}${months&&months!==1?`&billingMonths=${months}`:""}`:"";
   const { isLoaded, isSignedIn } = useUser();
   const [email, setEmail] = useState("");
   const [ready, setReady] = useState(false);
@@ -61,7 +63,7 @@ export default function FitnessCreateAccountPage() {
             <SignUp
               routing="hash"
               initialValues={email ? { emailAddress: email } : undefined}
-              forceRedirectUrl={`/fitness/subscribe?destination=${destination}`}
+              forceRedirectUrl={`/fitness/subscribe?destination=${destination}${tierQuery}`}
               signInUrl={`/fitness/login?destination=${destination}${tierQuery}`}
             />
           </div>
