@@ -1580,6 +1580,26 @@ footer { padding: 30px 0 48px; border-top: 1px solid rgba(255,255,255,.07); colo
 /* Consistent, keyboard-accessible membership selector on Terms step. */
 .terms-tier-chooser { border: 0; padding: 0; margin: 0 36px 20px; min-width: 0; }
 .terms-tier-chooser legend { padding: 0 0 13px; color: #eef5ff; font-size: 15px; font-weight: 700; }
+
+/* Keep unselected billing frequency buttons readable on the dark Terms card. */
+.terms-tier-chooser button.secondary-button[aria-pressed="false"] {
+  color: #f4f7ff;
+  background: #253a55;
+  border: 1px solid #8ba4c2;
+  cursor: pointer;
+}
+.terms-tier-chooser button.secondary-button[aria-pressed="false"]:hover:not(:disabled) {
+  background: #354f70;
+  border-color: #c7dcff;
+}
+.terms-tier-chooser button[aria-pressed]:focus-visible {
+  outline: 2px solid #c7dcff;
+  outline-offset: 3px;
+}
+.terms-tier-chooser:disabled button[aria-pressed] {
+  opacity: .65;
+  cursor: wait;
+}
 .terms-tier-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .terms-tier-option { min-width: 0; display: flex; flex-direction: column; gap: 13px; padding: 18px 15px; cursor: pointer; position: relative; border: 1px solid rgba(155,173,196,.28); border-radius: 15px; background: linear-gradient(150deg, rgba(25,37,53,.86), rgba(10,18,30,.94)); color: #eaf2ff; transition: border-color .15s ease, background .15s ease; }
 .terms-tier-option:hover { border-color: rgba(169,124,219,.78); background: #182138; }
