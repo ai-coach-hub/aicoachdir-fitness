@@ -28,6 +28,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: `${SITE_ORIGIN}/${slug}`,
     })),
     {
+      url: `${SITE_ORIGIN}/privacy`,
+      lastModified,
+      changeFrequency: "yearly",
+      priority: 0.4,
+    },
+    {
+      url: `${SITE_ORIGIN}/contact`,
+      lastModified,
+      changeFrequency: "yearly",
+      priority: 0.4,
+    },
+    {
       url: `${SITE_ORIGIN}/terms`,
       lastModified,
       changeFrequency: "yearly",
