@@ -1,3 +1,4 @@
+import { careerPreviewEnabled } from "@/lib/careerCoachAccess";
 import type { Metadata } from "next";
 import { SignIn } from "@clerk/nextjs";
 import SiteHeader from "@/components/SiteHeader";
@@ -13,6 +14,7 @@ export const metadata: Metadata = {
 };
 
 export default function SignInPage() {
+  if (careerPreviewEnabled()) return <main className="signup-shell"><h1>Career Coach preview</h1><SignIn routing="path" path="/sign-in" forceRedirectUrl="/career"/><Link href="/career">Return to Career Coach</Link></main>;
   return (
     <main className="signup-shell">
       <SiteHeader compact />

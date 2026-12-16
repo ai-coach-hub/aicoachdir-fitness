@@ -10,5 +10,7 @@ export async function careerTester() {
   const primary = user?.emailAddresses.find(e => e.id === user.primaryEmailAddressId);
   if (!user || primary?.verification?.status !== 'verified') return null;
   const allowed = (process.env.CAREER_TESTER_IDS || '').split(',').map(s => s.trim()).filter(Boolean);
-  return allowed.includes(user.id) ? { id: user.id, email: primary.emailAddress.trim().toLowerCase() } : null;
+  const email = primary.emailAddress.trim().toLowerCase();
+  const trial = process.env.CAREER_PREVIEW_TEST_EMAIL?.trim().toLowerCase();
+  return (allowed.includes(user.id) || (!!trial && email === trial)) ? { id: user.id, email: primary.emailAddress.trim().toLowerCase() } : null;
 }

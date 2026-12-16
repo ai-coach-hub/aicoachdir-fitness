@@ -1,3 +1,4 @@
+import { careerPreviewEnabled } from "@/lib/careerCoachAccess";
 import type { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
 import { SITE_ORIGIN } from "@/lib/siteUrl";
@@ -57,13 +58,15 @@ const structuredData = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const career = careerPreviewEnabled();
   return (
     <html lang="en">
       <body>
         <ClerkProvider
-          signInUrl="/fitness/login"
+          signInUrl={career ? "/sign-in" : "/fitness/login"}
           signUpUrl="/fitness/signup"
-          signInFallbackRedirectUrl="/fitness/chat"
+          signInFallbackRedirectUrl={career ? "/career" : "/fitness/chat"}
+          signInForceRedirectUrl={career ? "/career" : undefined}
           signUpFallbackRedirectUrl="/fitness/signup"
         >
           <script
