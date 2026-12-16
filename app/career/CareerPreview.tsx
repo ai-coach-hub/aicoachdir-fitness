@@ -60,28 +60,37 @@ export default function CareerPreview() {
   async function run(fn:()=>Promise<void>){if(lock.current)return;lock.current=true;setBusy(true);setError('');try{await fn();}catch(e){setError(e instanceof Error?e.message:'Request failed.');}finally{lock.current=false;setBusy(false);}}
   async function save(item:Item){await api('/api/career/plan',item);await refresh();}
   function add(e:FormEvent){e.preventDefault();void run(async()=>{await save({id:crypto.randomUUID(),title,kind,target_date:date||null,completed:false});setTitle('');setDate('');});}
-  function open(id:string){void run(async()=>{const h=await api('/api/career/chat?thread='+encodeURIComponent(id));select(id);setMessage("");setTurns(h.turns);pending.current=null;});}
+  function open(id:string){void run(async()=>{const h=await api('/api/career/chat?thread='+encodeURIComponent(id));select(id);setNotice("");setMessage("");setTurns(h.turns);pending.current=null;});}
   const [reading,setReading]=useState(false);
+  const [notice,setNotice]=useState("");
   const [docError,setDocError]=useState('');
   async function attach(file:File){
-    setReading(true);setDocError('');
+    if(loading||busy||reading)return;
+    setReading(true);setDocError('');setNotice('');
     try{
       const {readDocument}=await import('./readDocument');
       const text=await readDocument(file);
       if(text.length>5800) {setDocError('Choose a shorter excerpt. Documents can contain up to 5,800 characters.');return}
       const draft=[message.trim(), 'Document excerpt (reference only)\n'+text].filter(Boolean).join('\n\n');
       if(draft.length>6000){setDocError('Shorten your message or document before importing.');return}
+      if(!ready)select('');
       setMessage(draft);
+      setNotice('Imported '+file.name+(ready?'':' into a new chat')+'. Review your draft below.');
     }catch{setDocError('Use a readable PDF (up to 10 pages), DOCX or TXT under 3 MB, or paste your text.')}
     finally{setReading(false)}
   }
-  function send(e:FormEvent){e.preventDefault();if(reading||!ready||loading||!message.trim()||pending.current)return;void run(async()=>{const id=thread||crypto.randomUUID();const request={requestId:crypto.randomUUID(),threadId:id,message:message.trim()};pending.current=request;select(id);try{await api('/api/career/chat',request);setMessage('');}finally{try{const h=await api('/api/career/chat?thread='+encodeURIComponent(id));setTurns(h.turns);await refresh();}finally{if(pending.current) { setMessage(''); pending.current=null; }}}});}
+  function send(e:FormEvent){e.preventDefault();if(reading||!ready||loading||!message.trim()||pending.current)return;void run(async()=>{const id=thread||crypto.randomUUID();const request={requestId:crypto.randomUUID(),threadId:id,message:message.trim()};pending.current=request;select(id);try{await api('/api/career/chat',request);setNotice('');setMessage('');}finally{try{const h=await api('/api/career/chat?thread='+encodeURIComponent(id));setTurns(h.turns);await refresh();}finally{if(pending.current) { setNotice('');setMessage(''); pending.current=null; }}}});}
   return <section className={styles.layout}>
     <aside id="plan" className={styles.panel}><h2>My Career Plan</h2><p>{items.filter(i=>i.completed).length} of {items.length} completed</p>
       <form onSubmit={add} className={styles.form}><label>New item<input required maxLength={500} value={title} onChange={e=>setTitle(e.target.value)}/></label><label>Type<select value={kind} onChange={e=>setKind(e.target.value as Item['kind'])}><option value="goal">Goal</option><option value="action">Action step</option></select></label><label>Target date<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><button disabled={busy||loading||reading}>Save item</button></form>
       {items.map(i=><div className={styles.item} key={i.id}><label><input type="checkbox" disabled={busy||loading||reading} checked={i.completed} onChange={e=>void run(()=>save({...i,completed:e.target.checked}))}/>{i.title}</label><small>{i.kind}{i.target_date?' · '+i.target_date:''}</small><button type="button" disabled={busy||loading||reading} onClick={()=>{const next=window.prompt('Edit item',i.title);if(next?.trim())void run(()=>save({...i,title:next}));}}>Edit</button><button type="button" disabled={busy||loading||reading} onClick={()=>{if(window.confirm('Remove this item?'))void run(async()=>{await api('/api/career/plan',{id:i.id,remove:true});await refresh();});}}>Remove</button></div>)}
-      <h2>Previous chats</h2><button disabled={busy||loading||reading} onClick={()=>{select('');setTurns([]);setMessage('');setError('');setIntro(intros[Math.floor(Math.random()*intros.length)]);}}>New chat</button>{threads.map(t=><button key={t.thread_id} aria-pressed={thread===t.thread_id} disabled={busy||loading||reading} onClick={()=>open(t.thread_id)}>{thread===t.thread_id?'✓ ':''}{t.title.slice(0,80)}</button>)}
-    </aside><section className={styles.panel}><p role="status">{loading?'Loading chats…':!ready?'Choose a previous chat or select New chat.':thread?'Current chat — '+(threads.find(t=>t.thread_id===thread)?.title.slice(0,80)||'Saving…'):'New chat'}</p><div className={styles.log} aria-live="polite">{ready&&!turns.length&&<p>{intro}</p>}{turns.map(t=><div key={t.request_id}><p className={styles.message}>{t.question}</p><p className={styles.message}>{plainReply(t.answer || "")||'Reply not confirmed. Do not retry automatically.'}</p></div>)}<div ref={end}/></div><form className={styles.form} onSubmit={send}><label>Import résumé or job description<input type="file" accept=".docx,.pdf,.txt" disabled={!ready||loading||busy||reading} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void attach(file)}}/></label>
+      <h2>Previous chats</h2><button disabled={busy||loading||reading} onClick={()=>{select('');setTurns([]);setNotice('');setMessage('');setError('');setIntro(intros[Math.floor(Math.random()*intros.length)]);}}>New chat</button>{threads.map(t=><button key={t.thread_id} aria-pressed={thread===t.thread_id} disabled={busy||loading||reading} onClick={()=>open(t.thread_id)}>{thread===t.thread_id?'✓ ':''}{t.title.slice(0,80)}</button>)}
+    </aside><section className={styles.panel}><p role="status">{loading?'Loading chats…':!ready?'Choose a previous chat or select New chat.':thread?'Current chat — '+(threads.find(t=>t.thread_id===thread)?.title.slice(0,80)||'Saving…'):'New chat'}</p><div className={styles.log} aria-live="polite">{ready&&!turns.length&&<p>{intro}</p>}{turns.map(t=><div key={t.request_id}><p className={styles.message}>{t.question}</p><p className={styles.message}>{plainReply(t.answer || "")||'Reply not confirmed. Do not retry automatically.'}</p></div>)}<div ref={end}/></div><form className={styles.form} onSubmit={send}><label className={styles.drop} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const file=e.dataTransfer.files[0];if(file)void attach(file)}}>
+        Import résumé or job description
+        <input type="file" accept=".docx,.pdf,.txt" disabled={loading||busy||reading} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void attach(file)}}/>
+        <span>Choose a file or drag it here.{!ready&&!loading?' Importing starts a new chat.':''}</span>
+      </label>
+      {notice&&<p role="status">{notice}</p>}
       <small>PDF, DOCX or TXT · 3 MB max. Review the extracted text and remove personal details before sending. Sent text goes to the AI coach and is saved in chat history.</small>
       {reading&&<p role="status">Reading document…</p>}{docError&&<p role="alert">{docError}</p>}
       <label>Message<textarea disabled={reading||!ready||loading||busy} value={message} onChange={e=>setMessage(e.target.value)} maxLength={6000} required/></label><small>{message.length} / 6,000 characters</small><button disabled={reading||!ready||loading||busy||!message.trim()}>{busy?'Working…':'Send'}</button></form>{error&&<p role="alert">{error}</p>}</section>
