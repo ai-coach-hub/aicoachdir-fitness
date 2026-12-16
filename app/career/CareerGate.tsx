@@ -59,9 +59,24 @@ function PreviewLogin() {
   const [passwordMode,setPasswordMode] = useState(false);
   useEffect(()=>{
     if(!busy)return;
-    const timer=setTimeout(()=>{setBusy(false);setError('Clerk did not respond in time. Reload this page to restart verification.')},25000);
-    return ()=>clearTimeout(timer);
-  },[busy]);
+    const controller=new AbortController();
+    async function recover(){
+      try {
+        const response=await fetch('/api/career/plan',{
+          cache:'no-store',credentials:'same-origin',redirect:'error',
+          signal:controller.signal
+        });
+        if(!response.ok)return;
+        const data=await response.json();
+        if(!controller.signal.aborted && Array.isArray(data.items))window.location.replace('/career');
+      } catch { /* Stay on the verification form if no active session is confirmed. */ }
+    }
+    const checks=step==='login'&&!passwordMode?[]:[4000,10000,20000].map(ms=>setTimeout(recover,ms));
+    const timer=setTimeout(()=>{
+      setError('Sign-in is taking longer than expected. Check your session before requesting another code.');
+    },25000);
+    return ()=>{controller.abort();checks.forEach(t=>clearTimeout(t));clearTimeout(timer)};
+  },[busy,step,passwordMode]);
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if(busy)return;
@@ -77,9 +92,11 @@ function PreviewLogin() {
       if(result.error){setError(result.error.message || 'Verification failed. Please try again.');return}
       const status=String(signIn.status);
       if(status==='complete'){
-        const done=await signIn.finalize({navigate:async()=>{}});
+        const done=await signIn.finalize({navigate:async({decorateUrl})=>{
+          window.location.replace(decorateUrl('/career'));
+        }});
         if(done.error)setError(done.error.message);
-        else setStep('finished');
+        else {setError('');setStep('finished')}
       } else if(status==='needs_second_factor'||status==='needs_client_trust'){
         if(signIn.supportedSecondFactors?.some(f=>f.strategy==='totp')){setStep('authenticator');return}
         const sent=await signIn.mfa.sendEmailCode();
@@ -97,12 +114,12 @@ function PreviewLogin() {
       {passwordMode&&<label>Password<input style={field} type="password" name="password" autoComplete="current-password" required/></label>}
     </>:step==='finished'?<p>Verification completed. Reload if the plan hasn’t opened.</p>:<label key={step}>
       {step==='authenticator'?'Enter your authenticator code':step==='second'?'Enter the additional code from Clerk’s latest email':'Enter the code emailed to '+email}
-      <input style={field} name="code" inputMode="numeric" autoComplete="one-time-code" required/>
+      <input style={field} disabled={busy} name="code" inputMode="numeric" autoComplete="one-time-code" required/>
     </label>}
     <div id="clerk-captcha"/>
     {error&&<p role="alert">{error}</p>}
     {step!=='finished'&&<button style={{...field,fontWeight:700}} disabled={busy}>{busy?'Checking…':step==='login'?(passwordMode?'Sign in':'Email me a code'):'Verify code'}</button>}
     {step==='login'&&<button type="button" style={field} disabled={busy} onClick={()=>{setPasswordMode(!passwordMode);setError('')}}>{passwordMode?'Use an email code':'Use password instead'}</button>}
-    {(step!=='login'||error)&&<a style={{color:'white'}} href="/career">Restart verification</a>}
+    {(step!=='login'||error)&&<a style={{color:'white'}} href="/career">Check existing session</a>}
   </form>
 }
