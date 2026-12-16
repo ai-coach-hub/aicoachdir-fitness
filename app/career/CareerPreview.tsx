@@ -6,6 +6,14 @@ type Item = {id:string;title:string;kind:'goal'|'action';target_date:string|null
 type Turn = {request_id:string;question:string;answer:string|null;status:string};
 type Thread = {thread_id:string;title:string};
 const intros = ['What professional goal would you like to work toward?','Want to strengthen your resume?','Let’s practice for your next interview.','Considering a career change?','Want to prepare for a raise or promotion?','Which skill would help you take the next step?','Let’s create a job-search plan.'];
+function plainReply(value: string) {
+  return value
+    .replace(/^([ \t]*)#{1,6}[ \t]+/gm, '$1')
+    .replace(/^([ \t]*)\*[ \t]+/gm, '$1• ')
+    .replace(/\*{2,}/g, '')
+    .replace(/(^|[\s([“"'])\*([^\s*][^*\n]*?)\*(?=$|[\s.,!?;:)"'”\]])/gm, '$1$2');
+}
+
 export default function CareerPreview() {
   const {getToken,sessionId}=useAuth();
   const key='career.active.'+sessionId;
@@ -59,6 +67,6 @@ export default function CareerPreview() {
       <form onSubmit={add} className={styles.form}><label>New item<input required maxLength={500} value={title} onChange={e=>setTitle(e.target.value)}/></label><label>Type<select value={kind} onChange={e=>setKind(e.target.value as Item['kind'])}><option value="goal">Goal</option><option value="action">Action step</option></select></label><label>Target date<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><button disabled={busy||loading}>Save item</button></form>
       {items.map(i=><div className={styles.item} key={i.id}><label><input type="checkbox" disabled={busy||loading} checked={i.completed} onChange={e=>void run(()=>save({...i,completed:e.target.checked}))}/>{i.title}</label><small>{i.kind}{i.target_date?' · '+i.target_date:''}</small><button type="button" disabled={busy||loading} onClick={()=>{const next=window.prompt('Edit item',i.title);if(next?.trim())void run(()=>save({...i,title:next}));}}>Edit</button><button type="button" disabled={busy||loading} onClick={()=>{if(window.confirm('Remove this item?'))void run(async()=>{await api('/api/career/plan',{id:i.id,remove:true});await refresh();});}}>Remove</button></div>)}
       <h2>Previous chats</h2><button disabled={busy||loading} onClick={()=>{select('');setTurns([]);setMessage('');setError('');setIntro(intros[Math.floor(Math.random()*intros.length)]);}}>New chat</button>{threads.map(t=><button key={t.thread_id} aria-pressed={thread===t.thread_id} disabled={busy||loading} onClick={()=>open(t.thread_id)}>{thread===t.thread_id?'✓ ':''}{t.title.slice(0,80)}</button>)}
-    </aside><section className={styles.panel}><p role="status">{loading?'Loading chats…':!ready?'Choose a previous chat or select New chat.':thread?'Current chat — '+(threads.find(t=>t.thread_id===thread)?.title.slice(0,80)||'Saving…'):'New chat'}</p><div className={styles.log} aria-live="polite">{ready&&!turns.length&&<p>{intro}</p>}{turns.map(t=><div key={t.request_id}><p className={styles.message}>{t.question}</p><p className={styles.message}>{t.answer||'Reply not confirmed. Do not retry automatically.'}</p></div>)}<div ref={end}/></div><form className={styles.form} onSubmit={send}><label>Message<textarea disabled={!ready||loading||busy} value={message} onChange={e=>setMessage(e.target.value)} maxLength={6000} required/></label><button disabled={!ready||loading||busy||!message.trim()}>{busy?'Working…':'Send'}</button></form>{error&&<p role="alert">{error}</p>}</section>
+    </aside><section className={styles.panel}><p role="status">{loading?'Loading chats…':!ready?'Choose a previous chat or select New chat.':thread?'Current chat — '+(threads.find(t=>t.thread_id===thread)?.title.slice(0,80)||'Saving…'):'New chat'}</p><div className={styles.log} aria-live="polite">{ready&&!turns.length&&<p>{intro}</p>}{turns.map(t=><div key={t.request_id}><p className={styles.message}>{t.question}</p><p className={styles.message}>{plainReply(t.answer || "")||'Reply not confirmed. Do not retry automatically.'}</p></div>)}<div ref={end}/></div><form className={styles.form} onSubmit={send}><label>Message<textarea disabled={!ready||loading||busy} value={message} onChange={e=>setMessage(e.target.value)} maxLength={6000} required/></label><button disabled={!ready||loading||busy||!message.trim()}>{busy?'Working…':'Send'}</button></form>{error&&<p role="alert">{error}</p>}</section>
   </section>;
 }
