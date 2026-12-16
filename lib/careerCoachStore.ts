@@ -1,7 +1,15 @@
 import { neon } from '@neondatabase/serverless';
-import { careerPreviewEnabled } from './careerCoachAccess';
+import { careerLive, careerPreviewEnabled } from './careerCoachAccess';
 export const uuid = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 export async function careerDb() {
+  if(careerLive()){
+    const url=process.env.STORAGE_URL||process.env.DATABASE_URL||process.env.POSTGRES_URL;
+    if(!url)throw Error('Career storage unavailable');
+    const db=neon(url);
+    const result=await db`SELECT current_setting('neon.branch_id', true) AS branch_id`;
+    if(result[0]?.branch_id!=='br-sparkling-glitter-aucpz59d')throw Error('Career storage mismatch');
+    return db;
+  }
   if (!careerPreviewEnabled()) throw Error('Preview disabled');
   const url = process.env.CAREER_PREVIEW_DATABASE_URL;
   const expected = process.env.CAREER_PREVIEW_NEON_BRANCH_ID;

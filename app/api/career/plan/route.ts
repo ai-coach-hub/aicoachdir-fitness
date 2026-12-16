@@ -3,7 +3,7 @@ import { careerDb, reply, sameOrigin, uuid, validDate } from '@/lib/careerCoachS
 export const dynamic = 'force-dynamic';
 export async function GET() {
   const member = await careerTester();
-  if (!member) return reply({error:'Private preview access required.'},403);
+  if (!member) return reply({error:'Career Coach access required.'},403);
   try {
     const sql = await careerDb();
     const items = await sql`SELECT id,title,kind,target_date::text AS target_date,completed FROM career_plan_items WHERE member_id=${member.id} ORDER BY updated_at DESC LIMIT 100`;
@@ -12,7 +12,7 @@ export async function GET() {
 }
 export async function POST(request: Request) {
   const member = await careerTester();
-  if (!member || !sameOrigin(request)) return reply({error:'Private preview access required.'},403);
+  if (!member || !sameOrigin(request)) return reply({error:'Career Coach access required.'},403);
   try {
     const body = await request.json();
     if (!body || !uuid(body.id)) return reply({error:'Invalid plan item.'},400);
