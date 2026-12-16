@@ -1,15 +1,23 @@
 'use client';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useAuth } from '@clerk/nextjs';
 import styles from './CareerPreview.module.css';
 type Item = {id:string;title:string;kind:'goal'|'action';target_date:string|null;completed:boolean};
 type Turn = {request_id:string;question:string;answer:string|null;status:string};
 type Thread = {thread_id:string;title:string};
 const intros = ['What professional goal would you like to work toward?','Want to strengthen your resume?','Let’s practice for your next interview.','Considering a career change?','Want to prepare for a raise or promotion?','Which skill would help you take the next step?','Let’s create a job-search plan.'];
-async function api(path:string,body?:unknown) {
-  const r=await fetch(path,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  const data=await r.json(); if(!r.ok) throw Error(data.error||'Request failed.'); return data;
-}
 export default function CareerPreview() {
+  const {getToken}=useAuth();
+  async function api(path:string,body?:unknown) {
+    const token=await getToken();
+    if(!token) throw Error('Your session expired. Reload the preview.');
+    const r=await fetch(path,{
+      method:body===undefined?'GET':'POST',cache:'no-store',redirect:'error',
+      headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+      body:JSON.stringify(body)
+    });
+    const data=await r.json(); if(!r.ok) throw Error(data.error||'Request failed.'); return data;
+  }
   const [items,setItems]=useState<Item[]>([]),[threads,setThreads]=useState<Thread[]>([]),[turns,setTurns]=useState<Turn[]>([]);
   const [thread,setThread]=useState(''),[message,setMessage]=useState(''),[title,setTitle]=useState(''),[kind,setKind]=useState<Item['kind']>('goal'),[date,setDate]=useState('');
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[intro,setIntro]=useState(intros[0]);
