@@ -21,6 +21,8 @@ function component(path,env){
   "./home.module.css":{default:{}},
   "@clerk/nextjs/server":{currentUser:async()=>null},
   "@/lib/lifeCoachAccess":{lifeTester:async()=>null},
+  // These Life-only fixtures keep the independent Career release disabled.
+  "@/lib/careerCoachAccess":{careerLive:()=>false},
   "./LifeChat":{default:function LifeChat(){}}
  };
  runInNewContext(code,{module:m,exports:m.exports,process:{env},require:name=>{
