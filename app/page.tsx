@@ -173,7 +173,7 @@ export default function HomePage() {
         </article>
         {showCareer && <article className="live-coach-card">
           <div className="live-coach-image-wrap"><Image src="/images/ai-coaching-for-career.jpg" alt="Career coaching" width={1536} height={1024} className="live-coach-image"/></div>
-          <div className="live-coach-copy"><p className="eyebrow">AI COACHING FOR CAREER</p><h2>Get ready for your next interview.</h2><p>Practice questions, refine your résumé and save your career goals.</p><div className="cta-row"><Link href="/career" className="primary-button">Start Career Coach</Link></div></div>
+          <div className="live-coach-copy"><p className="eyebrow">AI COACHING FOR CAREER</p><h2>Get ready for your next interview.</h2><p>Practice questions, refine your resume and save your career goals.</p><div className="cta-row"><Link href="/career" className="primary-button">Start Career Coach</Link></div></div>
         </article>}
         {lifeVisible && (
           <article className="live-coach-card">
