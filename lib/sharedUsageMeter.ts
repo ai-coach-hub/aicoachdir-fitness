@@ -25,7 +25,7 @@ export function sharedUsageGateEnabled(){
         process.env.SHARED_USAGE_PUBLIC_RELEASE_APPROVED==="true" &&
         approvedOpening && validCutover;
 }
-export type QuotaCoach="fitness"|"budgeting"|"life";
+export type QuotaCoach="fitness"|"budgeting"|"life"|"career";
 export type QuotaPermit={
  memberKey:string;entitlementKey:string;periodStart:string;periodEnd:string;
  limitUses:number;
@@ -217,7 +217,7 @@ export async function reserveSharedUsage(
  email:string,coach:QuotaCoach,requestKey:string
 ):Promise<QuotaResult>{
  if(!/^[A-Za-z0-9_-]{16,100}$/.test(requestKey))return {status:"invalid_request"};
- if(!["fitness","budgeting","life"].includes(coach))return {status:"invalid_coach"};
+ if(!["fitness","budgeting","life","career"].includes(coach))return {status:"invalid_coach"};
  const permit=await resolveCurrentSharedUsageWithState(email);
  if(permit==="pending_renewal")return {status:"pending_renewal"};
  if(!permit)return {status:"not_entitled"};
@@ -235,7 +235,7 @@ export async function settleSharedUsage(
  outcome:"completed"|"released"|"uncertain"
 ):Promise<string>{
  if(!/^[A-Za-z0-9_-]{16,100}$/.test(requestKey) ||
-    !["fitness","budgeting","life"].includes(coach) ||
+    !["fitness","budgeting","life","career"].includes(coach) ||
     !["completed","released","uncertain"].includes(outcome))return "invalid";
  const memberKey=sharedUsageMemberKey(email,root());
  if(!memberKey)return "invalid";

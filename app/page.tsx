@@ -1,3 +1,4 @@
+import {careerLive} from "@/lib/careerCoachAccess";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -88,6 +89,7 @@ export default function HomePage() {
     openingReady &&
     process.env.LIFE_COACH_LIVE_ENABLED === "true" &&
     Boolean(process.env.PICKAXE_LIFE_COACH_DEPLOYMENT_TOKEN?.trim());
+  const showCareer=careerLive();
   const lifeVisible = lifeAvailable || lifePreviewShowcase;
 
   return (
@@ -169,6 +171,10 @@ export default function HomePage() {
             </div>
           </div>
         </article>
+        {showCareer && <article className="live-coach-card">
+          <div className="live-coach-image-wrap"><Image src="/images/ai-coaching-for-career.jpg" alt="Career coaching" width={1536} height={1024} className="live-coach-image"/></div>
+          <div className="live-coach-copy"><p className="eyebrow">AI COACHING FOR CAREER</p><h2>Get ready for your next interview.</h2><p>Practice questions, refine your résumé and save your career goals.</p><div className="cta-row"><Link href="/career" className="primary-button">Start Career Coach</Link></div></div>
+        </article>}
         {lifeVisible && (
           <article className="live-coach-card">
             <div className="live-coach-status-row">
@@ -220,7 +226,7 @@ export default function HomePage() {
 
       <section className="coming-soon-section" aria-label="Upcoming AI coaches">
         <div className="coming-soon-grid">
-          {upcomingCoaches.filter((coach) => !lifeVisible || coach.name !== "AI Coaching for Life").map((coach) => (
+          {upcomingCoaches.filter((coach) => (!lifeVisible || coach.name !== "AI Coaching for Life") && (!showCareer || coach.name !== "AI Coaching for Career")).map((coach) => (
             <article key={coach.name} className="coming-soon-card">
               <div className="coming-soon-status-row">
                 <span className="coming-soon-badge">Coming Soon</span>
