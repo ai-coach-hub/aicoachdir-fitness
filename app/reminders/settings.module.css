@@ -1,0 +1,14 @@
+.shell{max-width:900px;margin:auto;padding:40px 5% 80px;color:#f6f2ff;line-height:1.55;color-scheme:dark}
+.shell a{color:#dcb6ff}
+.shell h1{font-size:clamp(2rem,6vw,3.4rem);margin:20px 0 10px}
+.shell p{color:#c7cde0;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin:22px 0}
+.grid fieldset{min-width:0;border:1px solid #504468;background:#16192c;border-radius:20px;padding:18px;margin:0}
+.title{display:flex;gap:12px;align-items:center;font-size:1.25rem;font-weight:700}
+.title input{accent-color:#c69cf6;width:22px;height:22px}
+.shell button,.shell input[type=time]{font:inherit;color:inherit;background:#242841;border:1px solid #5e6081;border-radius:10px;padding:9px 14px;cursor:pointer}
+.days,.actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:16px}
+.days button{flex:1;padding:9px 3px;min-width:32px}
+.shell button[aria-pressed=true],.actions button:first-child{background:#d5adff;color:#21152e;font-weight:700}
+.shell button:disabled,.grid fieldset:disabled{opacity:.6}
+.actions{gap:12px}

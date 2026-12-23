@@ -7,6 +7,20 @@
     {
       "path": "/api/internal/coach-attachment-retention",
       "schedule": "0 4 * * *"
+    },
+    {
+      "path": "/api/internal/reminder-plan",
+      "schedule": "0 3 * * *"
     }
-  ]
+  ],
+  "functions": {
+    "app/api/internal/reminder-deliver/route.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "coach-reminders"
+        }
+      ]
+    }
+  }
 }
