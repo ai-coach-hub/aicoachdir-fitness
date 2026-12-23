@@ -47,7 +47,7 @@ test("photo goes only into existing non-mutating completion with private authori
 });
 test("retention scheduled safely and excludes unrelated fitness jobs",()=>{
  assert.equal(config.git.deploymentEnabled,false);
- assert.deepEqual(config.crons,[{path:"/api/internal/coach-attachment-retention",schedule:"0 4 * * *"}]);
+ assert.deepEqual(config.crons,[{path:"/api/internal/coach-attachment-retention",schedule:"0 4 * * *"},{path:"/api/internal/reminder-plan",schedule:"0 3 * * *"}]);
  assert.match(retention,/timingSafeEqual/);
  assert.match(retention,/attachmentsEnabled\(\)/);
  assert.match(retention,/purgeExpiredPhotos\(30\)/);
