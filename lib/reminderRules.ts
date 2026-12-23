@@ -1,0 +1,30 @@
+export const coaches = {
+  fitness: {title:"Fitness", time:"07:00", body:"Ready for today's workout?", path:"/fitness/chat"},
+  budget: {title:"Budgeting", time:"19:00", body:"Have you recorded today's expenses?", path:"/budgeting/launch?destination=coach"},
+  life: {title:"Life", time:"08:00", body:"What small step can you take toward your goal today?", path:"/life"},
+  career: {title:"Career", time:"12:00", body:"What's one step you can take toward your next career goal?", path:"/career"}
+};
+export type Coach = keyof typeof coaches;
+export const ids = Object.keys(coaches) as Coach[];
+export type Rule = {coach:Coach; time:string; days:number[]};
+export function validRules(input:unknown):input is Rule[] {
+  return Array.isArray(input) && input.length>0 && input.length<=4 &&
+    input.every(x=> x && ids.includes(x.coach) && typeof x.time==="string" &&
+      /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(x.time) && Array.isArray(x.days) &&
+      x.days.length>0 && x.days.length<=7 && new Set(x.days).size===x.days.length &&
+      x.days.every((d:number)=>Number.isInteger(d)&&d>=0&&d<=6)) &&
+    new Set(input.map(x=>x.coach)).size===input.length;
+}
+export function validEndpoint(value:unknown):value is string {
+  if(typeof value!=="string"||value.length>2048) return false;
+  try {
+    const u=new URL(value);
+    return u.protocol==="https:"&&!u.port&&!u.username&&!u.password&&!u.hash&&u.pathname.length>1&&
+      (["fcm.googleapis.com","updates.push.services.mozilla.com","web.push.apple.com","push.apple.com"].includes(u.hostname)
+      || u.hostname.endsWith(".push.apple.com") || u.hostname.endsWith(".notify.windows.com"));
+  }catch{return false}
+}
+export function validZone(zone:unknown):zone is string {
+  if(typeof zone!=="string" || !/^[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+){0,2}$/.test(zone))return false;
+  try {new Intl.DateTimeFormat("en",{timeZone:zone});return true}catch{return false}
+}
