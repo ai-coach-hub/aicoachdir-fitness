@@ -9,6 +9,9 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_ORIGIN),
   title: "AI Coach Directory",
   description: "Personalized AI coaching designed around you.",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "AI Coach", statusBarStyle: "default" },
+  icons: { apple: "/coach-180.png" },
   openGraph: {
     type: "website",
     url: SITE_ORIGIN,

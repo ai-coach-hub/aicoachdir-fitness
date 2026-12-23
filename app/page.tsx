@@ -253,6 +253,12 @@ export default function HomePage() {
           <Image src="/images/ai-coach-directory-logo.jpg" alt="AI Coach Directory" width={58} height={58} sizes="58px" className="footer-logo" />
           <span>KCB Integrative LLC · AI Coach Directory</span>
         </div>
+        <details className={styles.installHelp}>
+          <summary>Add AI Coach to your home screen</summary>
+          <p><strong>iPhone or iPad</strong> — Open this page in Safari. Tap Share, then Add to Home Screen. Turn on Open as Web App if shown, then tap Add.</p>
+          <p><strong>Android</strong> — Open this page in Chrome. Tap the three-dot menu, then Add to Home screen and Install or Create shortcut.</p>
+          <p>Open AI Coach from your home screen and sign in with your existing account. An internet connection is required.</p>
+        </details>
         <div className="footer-links">
           <Link href={memberLoginUrl}>Member Login</Link>
           <Link href="/terms">Terms & Conditions</Link>
