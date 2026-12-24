@@ -8,7 +8,7 @@ test('protected image rich dashboard and tools',()=>{const p=read('app/dashboard
 test('coach cards include their companion tools in the same action group',()=>{
  const page=read('app/dashboard/page.tsx');
  assert.match(page, /className=\{styles\.cardActions\}><Link href="\/fitness\/chat">Open Fitness Coach<\/Link><Link href="\/fitness\/chat\?view=workouts" className=\{styles\.toolAction\}>My Workouts/);
- assert.match(page, /className=\{styles\.cardActions\}><Link href="\/budgeting\/launch\?destination=coach">Open Budgeting Coach<\/Link><Link href="\/budgeting\/launch\?destination=tracker" className=\{styles\.toolAction\}>My Budget/);
+ assert.match(page, /className=\{styles\.cardActions\}><a href="\/budgeting\/launch\?destination=coach">Open Budgeting Coach<\/a><a href="\/budgeting\/launch\?destination=tracker" className=\{styles\.toolAction\}>My Budget/);
  assert.match(read('app/dashboard/dashboard.module.css'), /@media\(max-width:650px\)\{\.cardActions\{flex-direction:column/);
 });
 
