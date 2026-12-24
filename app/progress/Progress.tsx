@@ -64,6 +64,9 @@ export default function Progress(){
   const keys=monthKeys(today),current=months?.find(m=>m.month===keys[0]),previous=months?.find(m=>m.month===keys[1]);
   const weekSpend=months?.reduce((sum,m)=>sum+Object.entries(m.days).reduce((n,[date,cents])=>n+(within(date)?cents:0),0),0);
   const checks=rows.filter(r=>r.kind==="check"),habits=rows.filter(r=>r.kind==="habit"),jobs=rows.filter(r=>r.kind==="application");
+  const activeDays=new Set(checks.filter(c=>within(c.created_day)).map(c=>c.created_day)).size;
+  const planUpdates=plan?.filter(i=>i.completed&&within(i.updated)).length||0;
+  const weeklyMilestones=rows.filter(r=>r.kind==="goal"&&r.score===100&&within(r.changed_day)).length;
   const weekJobs=jobs.filter(j=>within(j.created_day)).length;
   const target=rows.find(r=>r.kind==="target"),aim=target?.score||3;
   const workouts=sessions?.filter(within).length;
@@ -83,11 +86,11 @@ export default function Progress(){
         <a href="#fitness"><strong>{workouts??(sessions===null?"—":"…")}</strong>Workouts</a>
         <a href="#budget"><strong>{budgetCovered?money(weekSpend||0):"—"}</strong>Spent</a>
         {data.life&&<a href="#life"><strong>{weekChecks}</strong>Habit check-ins</a>}
-        {data.career&&<a href="#career"><strong>{weekJobs}</strong>New job records</a>}
+        {data.career&&<a href="#career"><strong>{weekJobs}</strong>Roles added</a>}
       </div>
       {workouts!==undefined&&<p>{workouts>=aim?"You reached your weekly workout target.":prior?"You logged "+workouts+" of "+aim+" workouts.":(aim-workouts)+" more to reach your weekly workout target."}</p>}
-      {data.life&&<p>{checks.filter(c=>within(c.created_day)).length? "You checked in on "+new Set(checks.filter(c=>within(c.created_day)).map(c=>c.created_day)).size+" different days.":"No habit check-ins recorded for this week."}</p>}
-      {data.career&&plan&&<p>{plan.filter(i=>i.completed&&within(i.updated)).length} completed career plan items updated this week.</p>}
+      {data.life&&<p>{activeDays ? "Habit check-ins on "+activeDays+" "+(activeDays===1?"day.":"days."):"No habit check-ins recorded for this week."} {weeklyMilestones>0&&("Goals reached: "+weeklyMilestones+".")}</p>}
+      {data.career&&plan&&<p>Completed career tasks updated during this period: {planUpdates}.</p>}
       {!budgetCovered&&<small>Weekly spending needs a saved budget for each month in the week.</small>}
     </section>
     {feedback}
@@ -116,7 +119,7 @@ export default function Progress(){
       </section>
       {data.life&&<section id="life">
         <h2>Life</h2>
-        <h3>Daily habits</h3>
+        <h3>Daily habits</h3><small>Check off each habit you practiced today.</small>
         {habits.map(r=>{
           const dates=checks.filter(c=>c.item_key.startsWith(r.item_key+":")).map(c=>c.created_day);
           const done=dates.includes(today);
