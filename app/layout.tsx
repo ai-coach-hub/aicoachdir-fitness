@@ -1,3 +1,4 @@
+import Connection from "./Connection";
 import MemberDock from "@/components/MemberDock";
 import type { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
@@ -76,7 +77,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
             }}
           />
-          {children}
+          <Connection />{children}
           <MemberDock />
         </ClerkProvider>
       </body>
