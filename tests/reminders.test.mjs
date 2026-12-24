@@ -4,8 +4,10 @@ import {readFileSync} from "node:fs";
 import vm from "node:vm";
 import {coaches,ids,validEndpoint,validRules,validZone} from "../lib/reminderRules.ts";
 test("each coach can have a separate local schedule, all-off uses deletion",()=>{
-  const rules=ids.map((coach,i)=>({coach,days:[i,6],time:coaches[coach].time}));
-  assert.equal(ids.length,4);
+  const rules=ids.map((coach,i)=>({coach,days:coach==="weekly"?[0]:[i,6],time:coaches[coach].time}));
+  assert.equal(ids.filter(id=>id!=="weekly").length,4);
+  assert.equal(coaches.weekly.path,"/progress");
+  assert.ok(!validRules([{coach:"weekly",days:[1],time:"19:00"}]));
   assert.ok(validRules(rules));
   assert.ok(!validRules([]));
   assert.ok(!validRules([rules[0],rules[0]]));

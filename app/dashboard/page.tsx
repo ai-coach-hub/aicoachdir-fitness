@@ -1,3 +1,6 @@
+import StartPlan,{type Plan} from "./StartPlan";
+import {isDirectoryOwner} from "@/lib/ownerAccess";
+import {membershipDb} from "@/lib/fitnessMembershipDb";
 import {careerLive} from "@/lib/careerCoachAccess";
 import Image from "next/image";
 import Link from "next/link";
@@ -26,6 +29,16 @@ export default async function DashboardPage() {
   const careerAvailable=careerLive();
   let lifeAvailable = false;
   try { lifeAvailable = (await lifeTester()) === user.id; } catch {}
+  let profile:{initial:Plan|null;fresh:boolean}|null=null;
+  if(process.env.VERCEL_ENV==="production"){
+    try{
+      const sql=membershipDb();
+      const [row]=await sql`SELECT m.created_at>now()-interval '48 hours' AS fresh,o.focus,o.goal,o.pace
+        FROM fitness_memberships m LEFT JOIN coach_onboarding o ON o.member_id=m.clerk_user_id
+        WHERE m.clerk_user_id=${user.id} AND m.email=${email} AND m.access_active LIMIT 1`;
+      if(row)profile={fresh:!!row.fresh,initial:row.focus?{focus:row.focus,goal:row.goal,pace:row.pace}:null};
+    }catch{ /* Keep existing member tools available if onboarding is down. */ }
+  }
   return <main className={styles.shell}>
     <header className={styles.nav}><Link href="/dashboard" className={styles.brand}>AI Coach Directory</Link><nav aria-label="Member navigation"><a href="#coaches">Coaches</a><a href="#tools">My Tools</a><Link href="/manage-subscription">Account</Link></nav></header>
     <section className={styles.hero}>
@@ -34,6 +47,8 @@ export default async function DashboardPage() {
       <Link href="/progress" className={styles.reminder} style={{marginRight:10,marginBottom:8}}><SymbolIcon d="M4 20V12M12 20V4M20 20V8"/>My Progress</Link>
       <Link href="/reminders" className={styles.reminder}><SymbolIcon d="M4 17h16l-2-3V9a6 6 0 0 0-12 0v5ZM10 21h4"/>Coach Reminders</Link>
     </section>
+    {profile&&<StartPlan key={user.id} {...profile} life={lifeAvailable} career={careerAvailable}/>}
+    {isDirectoryOwner(user)&&<a href="/admin" style={{display:"inline-block",padding:"14px 12px",color:"#dcbaff",fontWeight:700}}>Owner analytics →</a>}
     <section aria-label="Quick access to your coaching" id="tools" className={styles.section}>
       <h2>Your Tools</h2>
       <div className={styles.tools}>
