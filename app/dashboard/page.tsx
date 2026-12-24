@@ -31,6 +31,7 @@ export default async function DashboardPage() {
     <section className={styles.hero}>
       <h1>Welcome back{user.firstName ? ", " + user.firstName : ""}.</h1>
       <p>What will you work on today?</p>
+      <Link href="/progress" className={styles.reminder} style={{marginRight:10,marginBottom:8}}><SymbolIcon d="M4 20V12M12 20V4M20 20V8"/>My Progress</Link>
       <Link href="/reminders" className={styles.reminder}><SymbolIcon d="M4 17h16l-2-3V9a6 6 0 0 0-12 0v5ZM10 21h4"/>Coach Reminders</Link>
     </section>
     <section aria-label="Quick access to your coaching" id="tools" className={styles.section}>

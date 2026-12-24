@@ -12,7 +12,7 @@ const tabs = [
   ["Reminders", "/reminders", "M4 17h16l-2-3V9a6 6 0 0 0-12 0v5ZM10 21h4"],
   ["Account", "/manage-subscription", "M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 7 0 0 1 16 0"]
 ] as const;
-const pages = ["/dashboard","/fitness/chat","/life","/career","/reminders","/manage-subscription"];
+const pages = ["/progress","/dashboard","/fitness/chat","/life","/career","/reminders","/manage-subscription"];
 
 export default function MemberDock(){
   const path = usePathname();
@@ -36,7 +36,7 @@ export default function MemberDock(){
   },[path]);
   if(!isSignedIn || !pages.includes(path)) return null;
   const active=path==="/dashboard" ? (hash==="#tools"?2:hash==="#coaches"?1:0)
-    : path==="/reminders"?3:path==="/manage-subscription"?4:1;
+    : path==="/progress"?0:path==="/reminders"?3:path==="/manage-subscription"?4:1;
   return <div className={styles.space}>
     <nav className={styles.dock} aria-label="Member shortcuts">
       {tabs.map(([label,href,d],i)=><a key={label} href={href}
