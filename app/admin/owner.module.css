@@ -1,0 +1,17 @@
+.main{width:min(960px,92%);margin:auto;padding:32px 0 90px;line-height:1.55}
+.main a,.main header small{color:#dab5ff;font-weight:700}
+.main header{margin:28px 0}
+.main h1{font-size:clamp(2rem,6vw,3.6rem);letter-spacing:-.045em;margin:4px 0}
+.main h2{font-size:1.38rem;margin:0 0 14px}
+.main p,.main small{color:#b9c6dc}
+.main small{display:block;font-size:.9rem}
+.main section{background:#0e192b;border:1px solid #2b3b55;margin:18px 0;padding:clamp(14px,3vw,28px);border-radius:22px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.tiles div{border-radius:14px;padding:14px;background:#1c2740;color:#cbd5ea;font-size:.9rem;overflow-wrap:anywhere}
+.tiles b{display:block;font-size:clamp(1.3rem,3vw,2rem);color:#fff}
+.tiles div:last-child b{color:#a3f391}
+.bar{display:grid;grid-template-columns:90px 1fr 48px;align-items:center;gap:10px;text-transform:capitalize;margin:18px 0}
+.bar progress{accent-color:#c19af1;width:100%;height:14px;min-width:0}
+.bar b{text-align:right}
+.main input{display:block;width:min(100%,310px);font-size:16px;background:#07101d;border:1px solid #536583;border-radius:12px;padding:12px;color:white;margin-top:8px}
+@media(max-width:700px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}

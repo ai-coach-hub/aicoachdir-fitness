@@ -1,4 +1,5 @@
 export const coaches = {
+  weekly: {title:"Weekly recap", time:"19:00",body:"Your weekly progress is ready. See what you accomplished and plan the week ahead.",path:"/progress"},
   fitness: {title:"Fitness", time:"07:00", body:"Ready for today's workout?", path:"/fitness/chat"},
   budget: {title:"Budgeting", time:"19:00", body:"Have you recorded today's expenses?", path:"/budgeting/launch?destination=coach"},
   life: {title:"Life", time:"08:00", body:"What small step can you take toward your goal today?", path:"/life"},
@@ -8,10 +9,11 @@ export type Coach = keyof typeof coaches;
 export const ids = Object.keys(coaches) as Coach[];
 export type Rule = {coach:Coach; time:string; days:number[]};
 export function validRules(input:unknown):input is Rule[] {
-  return Array.isArray(input) && input.length>0 && input.length<=4 &&
+  return Array.isArray(input) && input.length>0 && input.length<=5 &&
     input.every(x=> x && ids.includes(x.coach) && typeof x.time==="string" &&
       /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(x.time) && Array.isArray(x.days) &&
       x.days.length>0 && x.days.length<=7 && new Set(x.days).size===x.days.length &&
+      (x.coach!=="weekly"||(x.days.length===1&&x.days[0]===0)) &&
       x.days.every((d:number)=>Number.isInteger(d)&&d>=0&&d<=6)) &&
     new Set(input.map(x=>x.coach)).size===input.length;
 }

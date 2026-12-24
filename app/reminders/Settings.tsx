@@ -4,7 +4,7 @@ import Link from "next/link";
 import {coaches,ids,type Coach,type Rule} from "@/lib/reminderRules";
 import styles from "./settings.module.css";
 const weekdays=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
-const defaults=()=>ids.map(coach=>({coach,time:coaches[coach].time,days:[1,2,3,4,5],enabled:false}));
+const defaults=()=>ids.map(coach=>({coach,time:coaches[coach].time,days:coach==="weekly"?[0]:[1,2,3,4,5],enabled:false}));
 async function request(action:string,subscription:PushSubscription,rules?:Rule[],zone?:string){
   const res=await fetch("/api/reminders",{method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({action,subscription,rules,zone})});
@@ -77,7 +77,7 @@ export default function Settings({publicKey,life,career}:{publicKey:string;life:
   return <main className={styles.shell}>
     <Link href="/dashboard">← Member dashboard</Link>
     <h1>Coach reminders</h1>
-    <p>Choose one check-in per coach on the days you want. These notifications use zero coaching messages.</p>
+    <p>Choose your coach check-ins and an optional Sunday recap. These notifications use zero coaching messages.</p>
     <p>Settings apply to this device. Coach names and prompts may appear on your lock screen, even after sign-out. Turn them off before sharing your device.</p>
     {zone&&<p>Times in <strong>{zone.replaceAll("_"," ")}</strong> {zone!==local&&<button onClick={()=>{setZone(local);setStatus("Unsaved changes")}}>Use {local}</button>}</p>}
     {ready&&<div className={styles.grid}>{rows.map(({coach,days,time,enabled})=>
@@ -85,8 +85,8 @@ export default function Settings({publicKey,life,career}:{publicKey:string;life:
         <label className={styles.title}><input type="checkbox" checked={enabled&&allowed(coach)} onChange={e=>update(coach,{enabled:e.target.checked})}/>{coaches[coach].title}</label>
         <p>{allowed(coach)?coaches[coach].body:"Unavailable for this account"}</p>
         {enabled&&allowed(coach)&&<><label>Time <input type="time" value={time} onChange={e=>update(coach,{time:e.target.value})}/></label>
-        <div className={styles.days}>{weekdays.map((day,i)=><button key={day} aria-label={day} aria-pressed={days.includes(i)}
-          onClick={()=>update(coach,{days:days.includes(i)?days.filter(d=>d!==i):[...days,i]})}>{day.slice(0,2)}</button>)}</div></>}
+        {coach==="weekly"?<p>Every Sunday · Opens My Progress</p>:<div className={styles.days}>{weekdays.map((day,i)=><button key={day} aria-label={day} aria-pressed={days.includes(i)}
+          onClick={()=>update(coach,{days:days.includes(i)?days.filter(d=>d!==i):[...days,i]})}>{day.slice(0,2)}</button>)}</div>}</>}
       </fieldset>)}</div>}
     <p role="status">{status}</p>
     {ready&&<div className={styles.actions}><button disabled={busy} onClick={()=>save()}>Save reminders</button>

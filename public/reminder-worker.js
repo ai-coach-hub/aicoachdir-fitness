@@ -1,6 +1,6 @@
 self.addEventListener("push",event=>{
   const {title,body,path,coach}=event.data.json();
-  event.waitUntil(self.registration.showNotification(title+" Coach",{
+  event.waitUntil(self.registration.showNotification(coach==="weekly"?title:title+" Coach",{
     body,icon:"/coach-192.png",tag:"coach-"+coach,data:{path}
   }));
 });
