@@ -695,6 +695,8 @@ export default function FitnessChatPage() {
 
   async function send(event: FormEvent) {
     event.preventDefault();
+    if (typeof navigator !== "undefined" && navigator.onLine === false) { setStatus("Message not sent. Reconnect and tap Send."); return; }
+    
     const message = input.trim();
     if (!message || running || attachmentPending) return;
     let deliveredMessage = attachmentText
@@ -902,8 +904,8 @@ export default function FitnessChatPage() {
         </div>
         <div className="member-hub-actions">
           <Link href="/dashboard" className="secondary-button">Dashboard</Link>
-          <Link href="/budgeting/launch?destination=coach" className="secondary-button">Budgeting Coach</Link>
-          <Link href="/budgeting/launch?destination=tracker" className="secondary-button">My Budget</Link>
+          <a href="/budgeting/launch?destination=coach" className="secondary-button">Budgeting Coach</a>
+          <a href="/budgeting/launch?destination=tracker" className="secondary-button">My Budget</a>
           <Link href="/manage-subscription" className="member-billing-link">Manage Subscription</Link>
           <button
             type="button"

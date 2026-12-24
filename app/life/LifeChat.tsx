@@ -96,7 +96,9 @@ export default function LifeChat({privatePreview=false,initialGoals=false}:{priv
   finally{setOpeningThread(false);}
  };
  async function send(e:FormEvent){
-  e.preventDefault();const message=input.trim();if(!message||busy||openingThread)return;
+  e.preventDefault();
+    if (typeof navigator !== "undefined" && navigator.onLine === false) { setError("Message not sent. Reconnect and tap Send."); return; }
+    const message=input.trim();if(!message||busy||openingThread)return;
   const previous=pendingRequest.current;
   const retry=previous?.message===message && previous?.conversationId===id;
   const requestKey=retry ? previous!.key : `life-${crypto.randomUUID()}`;

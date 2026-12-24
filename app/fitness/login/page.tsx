@@ -35,6 +35,7 @@ function primaryEmail(user: Awaited<ReturnType<typeof currentUser>>) {
 }
 
 function normalizeDestination(value: string) {
+  if (value === "progress" || value === "reminders") return value;
   if (value === "fitness") return "fitness";
   if (value === "manage-subscription") return "manage-subscription";
   if (value === "budget-coach") return "budget-coach";
@@ -43,6 +44,7 @@ function normalizeDestination(value: string) {
 }
 
 function destinationPath(destination: string) {
+  if (destination === "progress" || destination === "reminders") return "/" + destination;
   if (destination === "budget-coach") return "/budgeting/launch?destination=coach";
   if (destination === "budget-tracker") return "/budgeting/launch?destination=tracker";
   if (destination === "fitness") return "/fitness/chat";
@@ -114,7 +116,7 @@ export default async function MemberLoginPage({
         <h1 id="member-login-heading">AI Coach Directory Member Login</h1>
         <p>
           Sign in once to access the coaches included with your membership.
-          Choose Fitness, Budgeting, or Life Coach from your member dashboard. Your saved workouts, budgets, and conversations stay with your account.
+          Choose Fitness, Budgeting, Life, or Career Coach from your member dashboard. Your saved workouts, budgets, and conversations stay with your account.
         </p>
 
         <FitnessMemberLoginClient

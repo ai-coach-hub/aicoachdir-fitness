@@ -5,9 +5,9 @@ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 test("authenticated membership uses one dashboard and preserves coach-specific destinations",()=>{
  const login=read("app/fitness/login/page.tsx");
  assert.match(login,/if \(user && hasAccess && !destination\) redirect\("\/dashboard"\)/);
- assert.match(login,/Choose Fitness, Budgeting, or Life Coach from your member dashboard/);
+ assert.match(login,/Choose Fitness, Budgeting, Life, or Career Coach from your member dashboard/);
  const dashboard=read("app/dashboard/page.tsx");
- for(const link of ["/fitness/chat","/fitness/chat?view=workouts","/budgeting/launch?destination=coach","/budgeting/launch?destination=tracker","/life"])
+ for(const link of ["/fitness/chat","/fitness/chat?view=workouts","/budgeting/launch?destination=coach","/budgeting/launch?destination=tracker","/life","/career"])
   assert.ok(dashboard.includes(link),"Dashboard missing "+link);
  assert.match(dashboard,/memberHasFitnessAccess\(email, user.id\)/);
  assert.match(dashboard,/lifeTester\(\)/);
@@ -67,4 +67,13 @@ test("signup does not repeat accepted Terms just because browser storage is unav
  assert.match(subscribe,/if \(!acceptanceId\) redirect\(signupUrl\)/);
  const checkout=read("app/api/billing/create-checkout-session/route.ts");
  assert.match(checkout,/currentMembershipTermsId\(email\)/);
+});
+
+test("member navigation preserves sign-in destinations and crosses to Budgeting by document",()=>{
+ for(const name of ["progress","reminders"]){
+   assert.ok(read("app/"+name+"/page.tsx").includes("/fitness/login?destination="+name));
+ }
+ for(const file of ["app/fitness/chat/page.tsx","app/life/page.tsx"]){
+   for(const tool of ["tracker","coach"])assert.ok(read(file).includes('<a href="/budgeting/launch?destination='+tool+'"'));
+ }
 });
