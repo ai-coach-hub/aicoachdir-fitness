@@ -88,7 +88,7 @@ export default function CareerPreview() {
   const [limitReached,setLimitReached]=useState(false);
   function send(e:FormEvent){
     e.preventDefault();
-    if (navigator.onLine === false) { setError("Message not sent. Reconnect and tap Send."); return; }
+    if (typeof navigator !== "undefined" && navigator.onLine === false) { setError("Message not sent. Reconnect and tap Send."); return; }
     
     if(limitReached||reading||!ready||loading||!message.trim()||pending.current)return;
     void run(async()=>{

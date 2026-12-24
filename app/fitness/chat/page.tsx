@@ -695,7 +695,7 @@ export default function FitnessChatPage() {
 
   async function send(event: FormEvent) {
     event.preventDefault();
-    if (navigator.onLine === false) { setStatus("Message not sent. Reconnect and tap Send."); return; }
+    if (typeof navigator !== "undefined" && navigator.onLine === false) { setStatus("Message not sent. Reconnect and tap Send."); return; }
     
     const message = input.trim();
     if (!message || running || attachmentPending) return;
