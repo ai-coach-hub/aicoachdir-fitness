@@ -1,3 +1,4 @@
+import MemberDock from "@/components/MemberDock";
 import type { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
 import { SITE_ORIGIN } from "@/lib/siteUrl";
@@ -76,6 +77,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             }}
           />
           {children}
+          <MemberDock />
         </ClerkProvider>
       </body>
     </html>

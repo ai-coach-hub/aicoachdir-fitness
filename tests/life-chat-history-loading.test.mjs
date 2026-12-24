@@ -48,7 +48,7 @@ test("Life Coach internal goal list can still open and draft a coaching request 
  const page=readFileSync(new URL("../app/life/page.tsx",import.meta.url),"utf8");
  const dashboard=readFileSync(new URL("../app/dashboard/page.tsx",import.meta.url),"utf8");
  assert.match(dashboard,/href="\/life">Open Life Coach/);
- assert.doesNotMatch(dashboard,/href="\/life\?goals=1"|My Goals/);
+ assert.match(dashboard,/lifeAvailable && <Link href="\/life\?goals=1">.*<strong>My Goals/);
  assert.match(page,/initialGoals=\{initialGoals\}/);
  assert.match(ui,/initialGoalsOpened\.current=true;void openGoals\(\)/);
  assert.match(ui,/Continue with Life Coach/);
