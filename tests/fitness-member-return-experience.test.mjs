@@ -24,22 +24,22 @@ test("saved Fitness plan shows dated current-week completion progress without mo
 
 test("member dashboard offers direct Fitness resume links without new access or billing paths",()=>{
  assert.match(dashboard,/memberHasFitnessAccess\(email, user\.id\)/);
- assert.match(dashboard,/href="\/fitness\/chat\?view=workouts">Continue my workouts/);
- assert.match(dashboard,/href="\/fitness\/chat">Talk to Fitness Coach/);
+ assert.match(dashboard,/href="\/fitness\/chat\?view=workouts">.*<strong>My Workouts/);
+ assert.match(dashboard,/href="\/fitness\/chat">Open Fitness Coach/);
  assert.match(dashboard,/lifeAvailable \? /);
  assert.match(dashboard,/Life Coach isn't available for this account right now/);
  assert.doesNotMatch(dashboard,/grantFitnessAccess\(|saveFitnessMembership\(|stripeRequest\(/);
- assert.match(dashboardStyle,/\.continueActions/);
+ assert.match(dashboardStyle,/\.tools/);
  assert.match(fitnessStyle,/\.member-next-session/);
 });
 
 test("member quick access includes saved budget, both coaching paths, and only eligible Life access",()=>{
  assert.match(dashboard,/aria-label="Quick access to your coaching"/);
- assert.match(dashboard,/href="\/budgeting\/launch\?destination=tracker">My Budget/);
- assert.match(dashboard,/href="\/budgeting\/launch\?destination=coach">Budgeting Coach/);
- assert.match(dashboard,/lifeAvailable \? <Link href="\/life">Life Coach<\/Link> : null/);
+ assert.match(dashboard,/href="\/budgeting\/launch\?destination=tracker">.*<strong>My Budget/);
+ assert.match(dashboard,/href="\/budgeting\/launch\?destination=coach">Open Budgeting Coach/);
+ assert.match(dashboard,/lifeAvailable \? .*href="\/life">Open Life Coach/);
  assert.match(dashboard,/href="\/manage-subscription"/);
- assert.doesNotMatch(dashboard,/href="\/life\?goals=1"/);
+ assert.match(dashboard,/lifeAvailable && <Link href="\/life\?goals=1">.*<strong>My Goals/);
  assert.doesNotMatch(dashboard,/grantFitnessAccess\(|saveFitnessMembership\(/);
 });
 test("Fitness and production Life coach pages link through existing authorized coach routes",()=>{

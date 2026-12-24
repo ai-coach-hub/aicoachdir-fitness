@@ -22,9 +22,10 @@ test("public pages guide returning members through one login without changing si
 test("eligible Life Coach members see one direct chat entry and no redundant Goals dashboard links",()=>{
  const dashboard=read("app/dashboard/page.tsx");
  assert.match(dashboard,/href="\/life">Open Life Coach/);
- assert.doesNotMatch(dashboard,/My Goals|\/life\?goals=1/);
+ assert.match(dashboard,/lifeAvailable && <Link href="\/life\?goals=1">.*<strong>My Goals/);
+ assert.equal(dashboard.split('href="/life?goals=1"').length-1,1);
  const css=read("app/dashboard/dashboard.module.css");
- assert.match(css,/grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,260px\),1fr\)\)/);
+ assert.match(css,/grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,210px\),1fr\)\)/);
 });
 
 test("returning member coach gateways never substitute an unverified secondary email",()=>{
