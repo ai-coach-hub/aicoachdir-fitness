@@ -1049,20 +1049,21 @@ export default function FitnessChatPage() {
             </div>
 
             <form className="member-chat-form" onSubmit={send}>
-              <textarea
+              <textarea data-coach-message="Fitness" enterKeyHint="enter" aria-label="Message Fitness Coach"
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
                 onKeyDown={(event) => {
                   if (
                     event.key === "Enter" &&
                     !event.shiftKey &&
-                    !event.nativeEvent.isComposing
+                    !event.nativeEvent.isComposing &&
+                  !window.matchMedia("(pointer: coarse)").matches
                   ) {
                     event.preventDefault();
                     event.currentTarget.form?.requestSubmit();
                   }
                 }}
-                rows={4}
+                rows={3}
                 placeholder="Message your coach..."
               />
               <div>
@@ -1106,7 +1107,7 @@ export default function FitnessChatPage() {
           </aside>
         </section>
       ) : tab === "workouts" ? (
-        <section className="member-workouts-panel">
+        <section data-saved-view="workouts" className="member-workouts-panel">
           <div className="member-panel-heading">
             <div>
               <p className="eyebrow compact-eyebrow">MY WORKOUTS</p>

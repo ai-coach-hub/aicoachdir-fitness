@@ -5,6 +5,9 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { SITE_ORIGIN } from "@/lib/siteUrl";
 import "./globals.css";
 
+import ChatKeyboard from "./ChatKeyboard";
+import "./chat-mobile.css";
+
 export const metadata: Metadata = {
   // The WWW host, not the apex: the apex answers 308 -> www, so a metadataBase
   // on the apex makes every canonical and social URL resolve to a redirect.
@@ -77,7 +80,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
             }}
           />
-          <Connection />{children}
+          <Connection /><ChatKeyboard />{children}
           <MemberDock />
         </ClerkProvider>
       </body>

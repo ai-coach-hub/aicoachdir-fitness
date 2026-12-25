@@ -124,6 +124,6 @@ export default function CareerPreview() {
       <small>PDF, DOCX or TXT · 3 MB max. Review the extracted text and remove personal details before sending. Sent text goes to the AI coach and is saved in chat history.</small>
       {reading&&<p role="status">Reading document…</p>}{docError&&<p role="alert">{docError}</p>}
       {limitReached?<p role="alert">Preview message limit reached or duplicate request blocked. No new message was sent. You can still review your draft.</p>:error&&<p role="alert">{error}</p>}
-      <label>Message<textarea disabled={reading||!ready||loading||busy} value={message} onChange={e=>setMessage(e.target.value)} maxLength={6000} required/></label><small>{message.length} / 6,000 characters</small><button disabled={limitReached||reading||!ready||loading||busy||!message.trim()}>{busy?'Working…':'Send'}</button></form></section>
+      <label>Message<textarea rows={3} data-coach-message="Career" enterKeyHint="enter" aria-label="Message Career Coach" placeholder="Message your career coach…" disabled={reading||!ready||loading||busy} value={message} onChange={e=>setMessage(e.target.value)} maxLength={6000} required/></label><small>{message.length} / 6,000 characters</small><button type="submit" disabled={limitReached||reading||!ready||loading||busy||!message.trim()}>{busy?'Working…':'Send'}</button></form></section>
   </section>;
 }

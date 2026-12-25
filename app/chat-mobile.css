@@ -1,0 +1,17 @@
+@media(max-width:900px),(pointer:coarse){
+  form:has(textarea[data-coach-message]){min-width:0}
+  body form textarea[data-coach-message]{
+    display:block;box-sizing:border-box;width:100%;min-width:0;
+    font:inherit;font-size:16px;line-height:1.45;
+    min-height:76px;max-height:36dvh;padding:12px 14px;
+    border:1px solid #62647f;border-radius:16px;background:#0b1426;color:#f8f5ff;
+    scroll-margin-block:16px;resize:vertical;
+  }
+  body form textarea[data-coach-message]::placeholder{color:#bac2d5}
+  body form textarea[data-coach-message]:focus{outline:2px solid #ce9eff;outline-offset:1px}
+  body form:has(textarea[data-coach-message]) button[type=submit]{
+    min-height:46px;min-width:76px;border-radius:14px;
+    background:#dbbcff;color:#1b1030;font-weight:700;
+  }
+  body form:has(textarea[data-coach-message]) button[type=submit]:disabled{opacity:.6}
+}
