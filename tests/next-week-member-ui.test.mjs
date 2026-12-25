@@ -135,7 +135,7 @@ test('returning to a visible tab refreshes data without a model request', async 
   const h = hub(async (_, init) => { requests.push(init.method); return Response.json({ ok: true, plan: both }); });
   const refresh = h.effects().find((entry) => entry.fn.toString().includes('refreshVisiblePlan'));
   const cleanup = refresh.fn();
-  h.events.get('focus')(); await tick();
+  h.events.get('focus')(); h.events.get('visibilitychange')(); await tick();
   assert.deepEqual(requests, ['GET']);
   assert.equal(h.helpers.nextSavedPlan(h.render().plan).planId, 'next');
   cleanup();

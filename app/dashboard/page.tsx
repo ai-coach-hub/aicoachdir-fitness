@@ -28,7 +28,7 @@ export default async function DashboardPage() {
   if (!allowed) redirect("/fitness/login");
   const careerAvailable=careerLive();
   let lifeAvailable = false;
-  try { lifeAvailable = (await lifeTester()) === user.id; } catch {}
+  const lifeCheck=lifeTester().then(id=>id===user.id).catch(()=>false);
   let profile:{initial:Plan|null;fresh:boolean}|null=null;
   if(process.env.VERCEL_ENV==="production"){
     try{
@@ -39,6 +39,7 @@ export default async function DashboardPage() {
       if(row)profile={fresh:!!row.fresh,initial:row.focus?{focus:row.focus,goal:row.goal,pace:row.pace}:null};
     }catch{ /* Keep existing member tools available if onboarding is down. */ }
   }
+  lifeAvailable=await lifeCheck;
   return <main className={styles.shell}>
     <header className={styles.nav}><Link href="/dashboard" className={styles.brand}>AI Coach Directory</Link><nav aria-label="Member navigation"><a href="#coaches">Coaches</a><a href="#tools">My Tools</a><Link href="/manage-subscription">Account</Link></nav></header>
     <section className={styles.hero}>

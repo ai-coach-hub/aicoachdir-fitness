@@ -351,8 +351,10 @@ function canResumeThread(id: string) {
 export default function FitnessChatPage() {
   const { signOut } = useClerk();
   const [tab, setTab] = useState<"coach" | "workouts" | "history">("coach");
+  const initialWorkoutView = useRef(false);
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("view") === "workouts") {
+      initialWorkoutView.current=true;
       setTab("workouts");
     }
   }, []);
@@ -670,12 +672,17 @@ export default function FitnessChatPage() {
   }, []);
 
   useEffect(() => {
-    if (tab === "workouts") void loadPlan(true);
+    if (tab === "workouts" && !initialWorkoutView.current) void loadPlan(true);
+    if(tab==="workouts")initialWorkoutView.current=false;
   }, [tab]);
 
   useEffect(() => {
+    let lastRefresh = -Infinity;
     const refreshVisiblePlan = () => {
-      if (document.visibilityState === "visible") void loadPlan(true);
+      if (document.visibilityState === "visible" && Date.now()-lastRefresh>300) {
+        lastRefresh=Date.now();
+        void loadPlan(true);
+      }
     };
     window.addEventListener("focus", refreshVisiblePlan);
     document.addEventListener("visibilitychange", refreshVisiblePlan);

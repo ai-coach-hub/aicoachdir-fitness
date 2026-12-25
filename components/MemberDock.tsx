@@ -3,6 +3,8 @@
 import {useEffect, useRef, useState} from "react";
 import {usePathname, useRouter} from "next/navigation";
 import {useAuth} from "@clerk/nextjs";
+import CoachWait from "./CoachWait";
+import Link from "next/link";
 import styles from "./MemberDock.module.css";
 
 const tabs = [
@@ -18,6 +20,23 @@ export default function MemberDock(){
   const path = usePathname();
   const router = useRouter();
   const {isLoaded,isSignedIn} = useAuth();
+  const [launch,setLaunch]=useState(true);
+  const [opening,setOpening]=useState("");
+  useEffect(()=>{
+    const clear=()=>setOpening("");
+    let timer=0;
+    function feedback(e:MouseEvent){
+      if(e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)return;
+      const a=e.target instanceof Element ? e.target.closest("a") : null;
+      if(!a || a.target || a.origin!==location.origin || a.pathname!=="/budgeting/launch")return;
+      setOpening(a.search.includes("tracker")?"Opening My Budget":"Opening Budgeting Coach");
+      window.clearTimeout(timer);
+      timer=window.setTimeout(clear,8000);
+    }
+    document.addEventListener("click",feedback);
+    window.addEventListener("pageshow",clear);
+    return ()=>{window.clearTimeout(timer);document.removeEventListener("click",feedback);window.removeEventListener("pageshow",clear)};
+  },[]);
   const first = useRef(true);
   const [hash,setHash] = useState("");
   useEffect(()=>{
@@ -27,6 +46,7 @@ export default function MemberDock(){
       (navigator as Navigator & {standalone?:boolean}).standalone;
     if(installed && isSignedIn && path==="/" && !location.hash && !location.search)
       router.replace("/dashboard");
+    else setLaunch(false);
   },[isLoaded,isSignedIn,path,router]);
   useEffect(()=>{
     const sync=()=>setHash(location.hash);
@@ -34,14 +54,18 @@ export default function MemberDock(){
     window.addEventListener("hashchange",sync);
     return ()=>window.removeEventListener("hashchange",sync);
   },[path]);
+  useEffect(()=>{if(path!=="/")setLaunch(false)},[path]);
+  if(launch && path==="/")return <div className={styles.launch}><CoachWait/></div>;
+  if(opening)return <div className={styles.transfer}><CoachWait label={opening}/></div>;
   if(!isSignedIn || !pages.includes(path)) return null;
   const active=path==="/dashboard" ? (hash==="#tools"?2:hash==="#coaches"?1:0)
     : path==="/progress"?0:path==="/reminders"?3:path==="/manage-subscription"?4:1;
   return <div className={styles.space}>
     <nav className={styles.dock} aria-label="Member shortcuts">
-      {tabs.map(([label,href,d],i)=><a key={label} href={href}
+      {tabs.map(([label,href,d],i)=><Link key={label} href={href} prefetch={false}
         aria-current={active===i?"location":undefined}
         onClick={e=>{
+          if(path==="/dashboard" && (i===1 || i===2) && !e.metaKey && !e.ctrlKey && !e.shiftKey)setHash(i===1?"#coaches":"#tools");
           if(i===0 && path==="/dashboard" && !e.metaKey && !e.ctrlKey){
             e.preventDefault();
             history.replaceState(history.state,"","/dashboard");
@@ -51,7 +75,7 @@ export default function MemberDock(){
         }}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d}/></svg>
         {label}
-      </a>)}
+      </Link>)}
     </nav>
   </div>;
 }

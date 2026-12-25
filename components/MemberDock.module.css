@@ -9,3 +9,10 @@
   body:has(input:focus,textarea:focus,[contenteditable=true]:focus) .dock{display:none}
   html:has(.space){scroll-padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
 }
+
+.launch{display:none}
+.transfer{position:fixed;inset:0;z-index:9000;background:#0b1020}
+@media(display-mode:standalone){
+  .launch{display:block;position:fixed;inset:0;z-index:9000;background:#0b1020;animation:releaseLaunch 0s 8s forwards}
+}
+@keyframes releaseLaunch{to{visibility:hidden;pointer-events:none}}
