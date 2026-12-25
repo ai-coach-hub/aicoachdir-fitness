@@ -49,3 +49,9 @@
   .cardActions a{font-size:.83rem;min-height:44px;display:grid;place-items:center;background:#ddbcff;color:#1a1427}
   .footer{padding:18px 0}
 }
+
+/* Saved shares the dashboard grid. Next.js can change the active tab
+   via history.pushState without updating the browser's :target. */
+body:not(:has(a[href="/dashboard#tools"][aria-current="location"])) .tools > a:is([href="/life?goals=1"],[href="/career#plan"]) {
+  display: none;
+}
