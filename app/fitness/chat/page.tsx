@@ -679,8 +679,8 @@ export default function FitnessChatPage() {
   useEffect(() => {
     let lastRefresh = -Infinity;
     const refreshVisiblePlan = () => {
-      if (document.visibilityState === "visible" && performance.now()-lastRefresh>300) {
-        lastRefresh=performance.now();
+      if (document.visibilityState === "visible" && Date.now()-lastRefresh>300) {
+        lastRefresh=Date.now();
         void loadPlan(true);
       }
     };
