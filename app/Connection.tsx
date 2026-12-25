@@ -1,7 +1,28 @@
 "use client";
+import {useClerk} from "@clerk/nextjs";
 import {useEffect,useState} from "react";
 
 export default function Connection(){
+  const clerk=useClerk();
+  useEffect(()=>{
+    let pending=false;
+    const resume=async()=>{
+      if(pending || document.visibilityState!=="visible" || !navigator.onLine || !clerk.session)return;
+      pending=true;
+      try {await clerk.session.getToken({skipCache:true});}
+      catch { /* Allow the SDK to recover on reconnect. Never sign out on a network error. */ }
+      finally {pending=false;}
+    };
+    const restored=(event:PageTransitionEvent)=>{if(event.persisted)void resume()};
+    document.addEventListener("visibilitychange",resume);
+    window.addEventListener("pageshow",restored);
+    window.addEventListener("online",resume);
+    return ()=>{
+      document.removeEventListener("visibilitychange",resume);
+      window.removeEventListener("pageshow",restored);
+      window.removeEventListener("online",resume);
+    };
+  },[clerk]);
   const [offline,setOffline]=useState(false);
   useEffect(()=>{
     const sync=()=>setOffline(navigator.onLine===false);

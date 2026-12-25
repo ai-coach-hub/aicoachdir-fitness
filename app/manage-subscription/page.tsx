@@ -1,3 +1,4 @@
+import AccountLogout from "@/components/AccountLogout";
 import TierChangeClient from "@/components/TierChangeClient";
 import {tierChangesEnabled} from "@/lib/tierChangeRuntime";
 import type { Metadata } from "next";
@@ -112,6 +113,7 @@ export default async function ManageSubscriptionPage({ searchParams }: ManageSub
       <section className="login-config-card manage-subscription-card" aria-labelledby="subscription-heading">
         <p className="eyebrow">ACCOUNT</p>
         <h1 id="subscription-heading">Manage Subscription</h1>
+        {user && <AccountLogout />}
         <p>View your membership and manage billing, including renewal and payment details.</p>
         {!user ? (
           <div>
