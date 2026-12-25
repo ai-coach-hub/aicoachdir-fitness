@@ -41,7 +41,7 @@ export default async function DashboardPage() {
   }
   lifeAvailable=await lifeCheck;
   return <main className={styles.shell}>
-    <header className={styles.nav}><Link href="/dashboard" className={styles.brand}>AI Coach Directory</Link><nav aria-label="Member navigation"><a href="#coaches">Coaches</a><a href="#tools">My Tools</a><Link href="/manage-subscription">Account</Link></nav></header>
+    <header className={styles.nav}><Link href="/dashboard" className={styles.brand}>AI Coach Directory</Link><nav aria-label="Member navigation"><a href="#coaches">Coaches</a><a href="#tools">Saved</a><Link href="/manage-subscription">Account</Link></nav></header>
     <section className={styles.hero}>
       <h1>Welcome back{user.firstName ? ", " + user.firstName : ""}.</h1>
       <p>What will you work on today?</p>
@@ -51,7 +51,7 @@ export default async function DashboardPage() {
     {profile&&<StartPlan key={user.id} {...profile} life={lifeAvailable} career={careerAvailable}/>}
     {isDirectoryOwner(user)&&<a href="/admin" style={{display:"inline-block",padding:"14px 12px",color:"#dcbaff",fontWeight:700}}>Owner analytics →</a>}
     <section aria-label="Quick access to your coaching" id="tools" className={styles.section}>
-      <h2>Your Tools</h2>
+      <h2><span className={styles.quickTitle}>Your Tools</span><span className={styles.savedTitle}>Saved tools</span></h2>
       <div className={styles.tools}>
         <Link href="/fitness/chat?view=workouts"><SymbolIcon d="M2 10v4m3-7v10m3-8v6m0-3h8m0-3v6m3-8v10m3-7v4"/><strong>My Workouts</strong><span>Training plans and tracking</span></Link>
         <a href="/budgeting/launch?destination=tracker"><SymbolIcon d="M20 8H5a2 2 0 0 1 0-4h13v4M3 6v12a2 2 0 0 0 2 2h15V8m0 4h-5v4h5"/><strong>My Budget</strong><span>Monthly spending</span></a>

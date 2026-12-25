@@ -54,7 +54,7 @@
 .messageLog { flex: 1; overflow-y: auto; min-height: 250px; max-height: 60vh; min-width: 0; }
 .message { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; padding: 12px; border-radius: 12px; }
 .compose { display: flex; gap: 10px; min-width: 0; }
-.compose input { flex: 1; min-width: 0; border-radius: 12px; padding: 14px; }
+.compose textarea { flex: 1; min-width: 0; border-radius: 12px; padding: 14px; }
 @media (max-width: 760px) {
   .layout { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 16px; }
   .history { padding: 12px; }
@@ -89,3 +89,7 @@
 .goalEntry{margin-bottom:12px}
 .goalContinue{display:inline-flex;padding:8px 11px;border:1px solid #496783;border-radius:9px;background:#18364a;color:#eef7ff;font-size:.88rem;cursor:pointer}
 .goalContinue:disabled{opacity:.5;cursor:not-allowed}
+
+.compose{align-items:flex-end}
+.compose textarea{font:inherit;color:inherit;background:#0b1426;border:1px solid #62647f;resize:vertical}
+@media(max-width:500px){.compose{flex-direction:column}.compose textarea{flex:auto;width:100%}}

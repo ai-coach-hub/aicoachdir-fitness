@@ -38,6 +38,15 @@ export default function MemberDock(){
     return ()=>{window.clearTimeout(timer);document.removeEventListener("click",feedback);window.removeEventListener("pageshow",clear)};
   },[]);
   const first = useRef(true);
+  const [savedView,setSavedView]=useState(false);
+  useEffect(()=>{
+    if(path!=="/fitness/chat" && path!=="/life"){setSavedView(false);return}
+    const sync=()=>setSavedView(!!document.querySelector("[data-saved-view]"));
+    sync();
+    const observer=new MutationObserver(sync);
+    observer.observe(document.body,{childList:true,subtree:true});
+    return ()=>observer.disconnect();
+  },[path]);
   const [hash,setHash] = useState("");
   useEffect(()=>{
     if(!isLoaded || !first.current) return;
@@ -52,14 +61,15 @@ export default function MemberDock(){
     const sync=()=>setHash(location.hash);
     sync();
     window.addEventListener("hashchange",sync);
-    return ()=>window.removeEventListener("hashchange",sync);
+    window.addEventListener("popstate",sync);
+    return ()=>{window.removeEventListener("hashchange",sync);window.removeEventListener("popstate",sync)};
   },[path]);
   useEffect(()=>{if(path!=="/")setLaunch(false)},[path]);
   if(launch && path==="/")return <div className={styles.launch}><CoachWait/></div>;
   if(opening)return <div className={styles.transfer}><CoachWait label={opening}/></div>;
   if(!isSignedIn || !pages.includes(path)) return null;
   const active=path==="/dashboard" ? (hash==="#tools"?2:hash==="#coaches"?1:0)
-    : path==="/progress"?0:path==="/reminders"?3:path==="/manage-subscription"?4:1;
+    : savedView || (path==="/career" && hash==="#plan")?2:path==="/progress"?0:path==="/reminders"?3:path==="/manage-subscription"?4:1;
   return <div className={styles.space}>
     <nav className={styles.dock} aria-label="Member shortcuts">
       {tabs.map(([label,href,d],i)=><Link key={label} href={href} prefetch={false}

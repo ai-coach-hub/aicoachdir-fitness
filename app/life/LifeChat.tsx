@@ -147,7 +147,7 @@ export default function LifeChat({privatePreview=false,initialGoals=false}:{priv
   <aside className={styles.history} aria-label="Previous Life Coach conversations">
    <h3>Previous chats</h3>
    <button type="button" className={styles.goalsButton} disabled={busy||openingThread} aria-expanded={showGoals} onClick={()=>void openGoals()}>{showGoals?"Hide my goals":"My Goals"}</button>
-   {showGoals&&<div className={styles.goalsPanel} aria-label="Goals from your saved conversations">
+   {showGoals&&<div data-saved-view="goals" className={styles.goalsPanel} aria-label="Goals from your saved conversations">
      {goalsState==="loading"&&<p role="status">Loading saved goals…</p>}
      {goalsState==="error"&&<p role="alert">Saved goals could not be loaded. Your conversations are unchanged.</p>}
      {goalsState==="ready"&&goals.length===0&&<p>No saved goals found yet. Tell Life Coach “My goal is…” to save one in a conversation.</p>}
@@ -178,7 +178,7 @@ export default function LifeChat({privatePreview=false,initialGoals=false}:{priv
    {error&&<p role="alert" style={{color:"#ffd39d"}}>{error}</p>}
    {usageLimitReached&&<p><a href="/manage-subscription" className="primary-button">Review Membership Options</a></p>}
    <form onSubmit={send} className={styles.compose}>
-    <input aria-label="Message Life Coach" placeholder="Tell me what you'd like to work on…" value={input} onChange={e=>setInput(e.target.value)} maxLength={6000}/>
+    <textarea rows={3} data-coach-message="Life" enterKeyHint="enter" aria-label="Message Life Coach" placeholder="Tell me what you'd like to work on…" value={input} onChange={e=>setInput(e.target.value)} maxLength={6000}/>
     <button disabled={busy||openingThread||!input.trim()} type="submit" className="primary-button">Send</button>
    </form>
   </div>

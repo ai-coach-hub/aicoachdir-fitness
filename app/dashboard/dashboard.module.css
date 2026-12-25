@@ -55,3 +55,8 @@
 body:not(:has(a[href="/dashboard#tools"][aria-current="location"])) .tools > a:is([href="/life?goals=1"],[href="/career#plan"]) {
   display: none;
 }
+
+.savedTitle{display:none}
+body:has(a[href="/dashboard#tools"][aria-current="location"]) .savedTitle{display:inline}
+body:has(a[href="/dashboard#tools"][aria-current="location"]) .quickTitle{display:none}
+.section{scroll-margin-top:18px}
