@@ -1,7 +1,7 @@
 export const coaches = {
   weekly: {title:"Weekly recap", time:"19:00",body:"Your weekly progress is ready. See what you accomplished and plan the week ahead.",path:"/progress"},
   fitness: {title:"Fitness", time:"07:00", body:"Ready for today's workout?", path:"/fitness/chat"},
-  budget: {title:"Budgeting", time:"19:00", body:"Have you recorded today's expenses?", path:"/budgeting/launch?destination=coach"},
+  budget: {title:"Budgeting", time:"19:00", body:"Have you recorded today's expenses?", path:"/budgeting/launch?destination=tracker"},
   life: {title:"Life", time:"08:00", body:"What small step can you take toward your goal today?", path:"/life"},
   career: {title:"Career", time:"12:00", body:"What's one step you can take toward your next career goal?", path:"/career"}
 };

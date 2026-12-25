@@ -22,7 +22,7 @@ test("only secure browser push providers",()=>{
   for(const endpoint of ["http://web.push.apple.com/example","https://localhost/x","https://fcm.googleapis.com.other.example/x","https://host@web.push.apple.com/x"])
     assert.ok(!validEndpoint(endpoint));
 });
-test("all four notification taps go to their own coach and cannot open other sites",async()=>{
+test("notification taps go to their intended destinations and cannot open other sites",async()=>{
   const handlers={};let displayed,opened;
   const self={location:{origin:"https://www.aicoachdir.com"},addEventListener:(name,fn)=>{handlers[name]=fn},
     registration:{showNotification:(title,opts)=>{displayed=opts}},
@@ -36,4 +36,29 @@ test("all four notification taps go to their own coach and cannot open other sit
   opened=null;
   handlers.notificationclick({notification:{data:{path:"https://example.org"},close(){}},waitUntil(){}});
   assert.equal(opened,null);
+});
+
+test("expense alerts open the tracker, including old alerts and closed windows",async()=>{
+  assert.equal(coaches.budget.path,"/budgeting/launch?destination=tracker");
+  const origin="https://www.aicoachdir.com";
+  const handlers={},opened=[];
+  let windows=[],focused=0;
+  const self={location:{origin},addEventListener:(k,f)=>{handlers[k]=f},
+    clients:{matchAll:async()=>windows,openWindow:url=>opened.push(url)}};
+  vm.runInNewContext(readFileSync(new URL("../public/reminder-worker.js",import.meta.url),"utf8"),{self,URL});
+  function tap(path){
+    let task;
+    handlers.notificationclick({notification:{data:{path},close(){}},waitUntil:p=>{task=p}});
+    return task;
+  }
+  await tap("/budgeting/launch?destination=coach");
+  assert.deepEqual(opened,[origin+coaches.budget.path]);
+  windows=[{url:origin+"/budget/coach",focus:()=>{focused+=10}},
+    {url:origin+"/budget/tracker",focus:()=>{focused++}}];
+  await tap(coaches.budget.path);
+  assert.equal(focused,1);
+  assert.equal(opened.length,1);
+  windows[1].focus=async()=>{throw Error("closed")};
+  await tap(coaches.budget.path);
+  assert.equal(opened[1],origin+coaches.budget.path);
 });
