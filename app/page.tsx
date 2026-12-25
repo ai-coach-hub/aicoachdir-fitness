@@ -261,6 +261,7 @@ export default function HomePage() {
         </details>
         <div className="footer-links">
           <Link href={memberLoginUrl}>Member Login</Link>
+          <Link href="/privacy">Privacy and Data Notice</Link>
           <Link href="/terms">Terms & Conditions</Link>
           <Link href="/manage-subscription">Manage Subscription</Link>
           <Link href="/contact">Contact Us</Link>

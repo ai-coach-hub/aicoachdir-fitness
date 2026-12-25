@@ -197,7 +197,8 @@ export default async function ManageSubscriptionPage({ searchParams }: ManageSub
             </p>
           )}
         </details>
-        <p><Link href="/">Back to home</Link></p>
+        <Link href="/privacy">Privacy and Data Notice</Link>
+          <p><Link href="/">Back to home</Link></p>
       </section>
     </main>
   );
