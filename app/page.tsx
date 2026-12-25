@@ -264,6 +264,7 @@ export default function HomePage() {
           <Link href="/privacy">Privacy and Data Notice</Link>
           <Link href="/terms">Terms & Conditions</Link>
           <Link href="/manage-subscription">Manage Subscription</Link>
+          <Link href="/delete-account" style={{display:"block",padding:"14px 0",textDecoration:"underline"}}>Delete account</Link>
           <Link href="/contact">Contact Us</Link>
           <Link href="/fitness/signup">New Subscription</Link>
         </div>
