@@ -20,7 +20,8 @@ export default function PrivacyPage(){
       <h1>Privacy and Data Notice</h1>
       <p>This notice is part of our <Link href="/terms">Terms &amp; Conditions</Link>.</p>
       <div className="legal-copy" dangerouslySetInnerHTML={{__html:notice}} />
-      <p><Link href="/contact">Contact support</Link> · <Link href="/">Home</Link></p>
+      <Link href="/delete-account" style={{display:"block",padding:"14px 0",textDecoration:"underline"}}>Delete account</Link>
+          <p><Link href="/contact">Contact support</Link> · <Link href="/">Home</Link></p>
     </article>
   </main>;
 }

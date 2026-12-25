@@ -1,3 +1,4 @@
+import {pendingCount} from "@/lib/deletionRequests";
 import {currentUser} from "@clerk/nextjs/server";
 import {notFound} from "next/navigation";
 import {isDirectoryOwner} from "@/lib/ownerAccess";
@@ -49,6 +50,7 @@ export default async function Owner(){
   return <main className={s.main}>
     <a href="/dashboard">← Member dashboard</a>
     <header><small>OWNER ONLY · AI COACH DIRECTORY</small><h1>Business overview</h1>
+    <a href="/admin/deletions" style={{display:"inline-block",padding:14,color:"#ffd1de"}}>Deletion requests · {await pendingCount() ?? "Check queue"}</a>
     <p>{active} accounts with access, including {legacy} legacy. Updated {new Date().toLocaleString("en-US",{timeZone:"America/Chicago",dateStyle:"medium",timeStyle:"short"})} CT.</p></header>
     <section><h2>Subscriptions</h2>
       <div className={s.tiles}>

@@ -1,3 +1,4 @@
+import {pendingCount} from "@/lib/deletionRequests";
 import StartPlan,{type Plan} from "./StartPlan";
 import {isDirectoryOwner} from "@/lib/ownerAccess";
 import {membershipDb} from "@/lib/fitnessMembershipDb";
@@ -50,6 +51,7 @@ export default async function DashboardPage() {
     </section>
     {profile&&<StartPlan key={user.id} {...profile} life={lifeAvailable} career={careerAvailable}/>}
     {isDirectoryOwner(user)&&<a href="/admin" style={{display:"inline-block",padding:"14px 12px",color:"#dcbaff",fontWeight:700}}>Owner analytics →</a>}
+    {isDirectoryOwner(user)&&<a href="/admin/deletions" style={{display:"inline-block",padding:14,color:"#ffd1de"}}>Deletion requests · {await pendingCount() ?? "Check queue"}</a>}
     <section aria-label="Quick access to your coaching" id="tools" className={styles.section}>
       <h2><span className={styles.quickTitle}>Your Tools</span><span className={styles.savedTitle}>Saved tools</span></h2>
       <div className={styles.tools}>

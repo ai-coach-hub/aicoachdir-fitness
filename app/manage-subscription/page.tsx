@@ -198,6 +198,7 @@ export default async function ManageSubscriptionPage({ searchParams }: ManageSub
           )}
         </details>
         <Link href="/privacy">Privacy and Data Notice</Link>
+          <Link href="/delete-account" style={{display:"block",padding:"14px 0",textDecoration:"underline"}}>Delete account</Link>
           <p><Link href="/">Back to home</Link></p>
       </section>
     </main>
