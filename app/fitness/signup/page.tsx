@@ -62,6 +62,7 @@ export default async function FitnessSignupPage({ searchParams }: SignupPageProp
         </div>
         <div className="footer-links">
           <Link href={`/fitness/login${destinationQuery}`}>Member Login</Link>
+          <Link href="/privacy">Privacy and Data Notice</Link>
           <Link href="/terms">Open full Terms page</Link>
         </div>
 
