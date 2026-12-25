@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name":"AI Coach Directory",
+    "slug":"ai-coach-directory-preview",
+    "version":"0.1.0",
+    "userInterfaceStyle":"dark",
+    "backgroundColor":"#090f1f",
+    "platforms":["ios","android"],
+    "ios":{"bundleIdentifier":"com.aicoachdir.memberpreview","supportsTablet":false},
+    "android":{"package":"com.aicoachdir.memberpreview","blockedPermissions":["android.permission.RECORD_AUDIO","android.permission.CAMERA","android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE"]},
+    "plugins":[["expo-secure-store",{"faceIDPermission":false}]]
+  }
+}
