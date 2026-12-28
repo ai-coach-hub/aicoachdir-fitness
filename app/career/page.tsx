@@ -18,3 +18,5 @@ export default async function CareerPage() {
     <CareerGate generation={process.env.CAREER_PREVIEW_GENERATION_ENABLED === 'true'}/>
   </main>;
 }
+
+export const metadata = { robots: { index: false, follow: true } };

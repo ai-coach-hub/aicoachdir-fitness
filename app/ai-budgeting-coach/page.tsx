@@ -4,9 +4,8 @@ import CoachLanding, { type CoachInfo } from "@/components/CoachLanding";
 const info: CoachInfo = {
   "slug": "ai-budgeting-coach",
   "label": "AI COACHING FOR BUDGETING",
-  "headline": "Take control of your budget and plan with confidence.",
-  "title": "AI Budgeting Coach for Monthly Budget Planning",
-  "description": "Plan monthly spending, organize expenses and track your budget with AI budgeting guidance and a manual budget tracker.",
+  "title": "AI Budgeting Coach and Monthly Expense Tracker",
+  "description": "Make a monthly budget without linking a bank account. Enter expenses in My Budget, compare spending with your plan and adjust for the weeks ahead.",
   "image": "/images/ai-coaching-for-budgeting.avif",
   "intro": "Organize your monthly income and spending in a practical budget. Use coaching to think through priorities and the manual My Budget tracker to record your numbers.",
   "cta": "Start Budgeting Coach",
@@ -28,7 +27,11 @@ const info: CoachInfo = {
     ]
   ],
   "example": "Help me build a monthly budget around $4,000 of income and identify categories I should plan for.",
-  "limit": "AI budgeting guidance is educational and is not individualized financial, investment, tax or legal advice."
+  "limit": "AI budgeting guidance is educational and is not individualized financial, investment, tax or legal advice.",
+  "guide": [
+    "How much can I spend on groceries this week?",
+    "Suppose you planned $500 for groceries and have spent $320. That leaves $180. With two shopping trips left, you could set aside $90 for each. If the first trip costs $105, record it in My Budget and use $75 as the limit for the last trip."
+  ]
 };
 export const metadata: Metadata = {
   title: info.title + " | AI Coach Directory",

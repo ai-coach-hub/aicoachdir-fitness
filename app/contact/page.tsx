@@ -4,7 +4,7 @@ import SiteHeader from "@/components/SiteHeader";
 import SupportContactForm from "@/components/SupportContactForm";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Contact Us | AI Coach Directory" };
+export const metadata: Metadata = { title: "Contact Us | AI Coach Directory", alternates: { canonical: "/contact" } };
 
 export default function ContactPage() {
   const configured = Boolean(process.env.RESEND_API_KEY && process.env.SUPPORT_CONTACT_FROM_EMAIL);

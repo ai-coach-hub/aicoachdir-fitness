@@ -5,9 +5,9 @@ import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import styles from "./home.module.css";
 
-const homepageTitle = "AI Coach Directory | Specialized AI Coaching";
+const homepageTitle = "AI Coach Directory | Fitness, Budgeting, Life & Career";
 const homepageDescription =
-  "Purpose-built AI coaching for fitness, budgeting, and personal growth, with practical tools that help turn guidance into action.";
+  "Explore AI coaches for workouts, monthly budgets, personal goals and interview practice. Compare membership options and see what to ask each coach.";
 
 // Canonical and social URLs resolve against metadataBase in app/layout.tsx.
 export const metadata: Metadata = {
@@ -173,7 +173,7 @@ export default function HomePage() {
         </article>
         {showCareer && <article className="live-coach-card">
           <div className="live-coach-image-wrap"><Image src="/images/ai-coaching-for-career.jpg" alt="Career coaching" width={1536} height={1024} className="live-coach-image"/></div>
-          <div className="live-coach-copy"><p className="eyebrow">AI COACHING FOR CAREER</p><h2>Get ready for your next interview.</h2><p>Practice questions, refine your resume and save your career goals.</p><div className="cta-row"><Link href="/career" className="primary-button">Start Career Coach</Link></div></div>
+          <div className="live-coach-copy"><p className="eyebrow">AI COACHING FOR CAREER</p><h2><Link href="/ai-career-coach" className={styles.coachInfoLink}>Get ready for your next interview.</Link></h2><p>Practice questions, refine your resume and save your career goals.</p><div className="cta-row"><Link href="/career" className="primary-button">Start Career Coach</Link></div></div>
         </article>}
         {lifeVisible && (
           <article className="live-coach-card">
@@ -259,6 +259,12 @@ export default function HomePage() {
           <p><strong>Android</strong> — Open this page in Chrome. Tap the three-dot menu, then Add to Home screen and Install or Create shortcut.</p>
           <p>Open AI Coach from your home screen and sign in with your existing account. An internet connection is required.</p>
         </details>
+        <nav className="footer-links" aria-label="Explore AI coaches">
+          <Link href="/ai-fitness-coach">AI Fitness Coach</Link>
+          <Link href="/ai-budgeting-coach">AI Budgeting Coach</Link>
+          <Link href="/ai-life-coach">AI Life Coach</Link>
+          <Link href="/ai-career-coach">AI Career Coach</Link>
+        </nav>
         <div className="footer-links">
           <Link href={memberLoginUrl}>Member Login</Link>
           <Link href="/privacy">Privacy and Data Notice</Link>

@@ -10,3 +10,5 @@ export default async function LegacyMemberAccountPage({ searchParams }: LegacyMe
   const returnPath = requested === "manage-subscription" ? "/manage-subscription" : "/fitness/chat";
   return <LegacyMemberAccountClient returnPath={returnPath} />;
 }
+
+export const metadata = { robots: { index: false, follow: true } };
