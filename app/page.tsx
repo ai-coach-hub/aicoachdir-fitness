@@ -97,6 +97,7 @@ export default function HomePage() {
       <SiteHeader />
 
       <section className={`hero-copy-section live-coach-hero ${styles.conversionHero}`}>
+        <HomeScreenHelp />
         <p className="eyebrow">PERSONALIZED COACHING · ONE MEMBERSHIP</p>
         <h1>Make progress with a coach built for you. <span>All in one place.</span></h1>
         <p className="lede">
@@ -253,12 +254,7 @@ export default function HomePage() {
           <Image src="/images/ai-coach-directory-logo.jpg" alt="AI Coach Directory" width={58} height={58} sizes="58px" className="footer-logo" />
           <span>KCB Integrative LLC · AI Coach Directory</span>
         </div>
-        <details className={styles.installHelp}>
-          <summary>Add AI Coach to your home screen</summary>
-          <p><strong>iPhone or iPad</strong> — Open this page in Safari. Tap Share, then Add to Home Screen. Turn on Open as Web App if shown, then tap Add.</p>
-          <p><strong>Android</strong> — Open this page in Chrome. Tap the three-dot menu, then Add to Home screen and Install or Create shortcut.</p>
-          <p>Open AI Coach from your home screen and sign in with your existing account. An internet connection is required.</p>
-        </details>
+        <HomeScreenHelp />
         <nav className="footer-links" aria-label="Explore AI coaches">
           <Link href="/ai-fitness-coach">AI Fitness Coach</Link>
           <Link href="/ai-budgeting-coach">AI Budgeting Coach</Link>
@@ -283,5 +279,16 @@ export default function HomePage() {
         </p>
       </footer>
     </main>
+  );
+}
+
+function HomeScreenHelp() {
+  return (
+    <details className={styles.installHelp}>
+      <summary>Add AI Coach to your home screen</summary>
+      <p><strong>iPhone or iPad</strong> — Open this page in Safari. Tap Share, then Add to Home Screen. Turn on Open as Web App if shown, then tap Add.</p>
+      <p><strong>Android</strong> — Open this page in Chrome. Tap the three-dot menu, then Add to Home screen and Install or Create shortcut.</p>
+      <p>Open AI Coach from your home screen and sign in with your existing account. An internet connection is required.</p>
+    </details>
   );
 }
