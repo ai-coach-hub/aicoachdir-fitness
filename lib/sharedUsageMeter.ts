@@ -33,6 +33,8 @@ export type QuotaPermit={
 export type QuotaResult={status:string;permit?:QuotaPermit};
 
 const root=()=>String(process.env.BUDGET_MEMBERSHIP_HANDOFF_SECRET||"").trim();
+// A distinct key keeps a mid-trial paid conversion from overlapping a free period.
+const trialKey=(email:string)=>sharedUsageMemberKey(email,root()+"|coach-trial-v1");
 async function approvedPrices():Promise<string[]>{
  const extraApprovedPrices=String(process.env.SHARED_USAGE_APPROVED_PRICE_IDS||"");
  if(process.env.VERCEL_ENV==="production"){
@@ -80,6 +82,12 @@ async function resolveCurrentSharedUsageWithState(email:string):Promise<QuotaPer
   if(qaOnly.includes(normalized))return null;
  }
  let record=await getFitnessMembership(normalized);
+ if(!record && process.env.VERCEL_ENV==="production"){
+  const {trialFor}=await import("./coachTrial");
+  const trial=await trialFor(normalized);
+  if(trial?.active)return {memberKey:trialKey(normalized),entitlementKey:"trial_week_v1",
+   periodStart:trial.start,periodEnd:trial.end,limitUses:30};
+ }
  if(!record || record.access_active!==true)return null;
  // Previously approved grandfathered members can have no Stripe IDs. Reuse
  // the existing verified-member reconciliation process before granting a
@@ -242,13 +250,13 @@ export async function settleSharedUsage(
  const sql=await checkedDb();
  // Settlement may finish after subscription state changes. Match the exact
  // previously reserved request rather than re-authorizing a new allowance.
- const matches=await sql`SELECT entitlement_key,period_start
+ const matches=await sql`SELECT member_key,entitlement_key,period_start
  FROM public.shared_ai_usage_requests
- WHERE member_key=${memberKey} AND coach=${coach} AND request_key=${requestKey}
+ WHERE member_key IN (${memberKey},${trialKey(email)}) AND coach=${coach} AND request_key=${requestKey}
  ORDER BY period_start DESC LIMIT 2`;
  if(matches.length!==1)return "missing_or_ambiguous";
  const rows=await sql`SELECT public.shared_ai_settle(
-  ${memberKey},${String(matches[0].entitlement_key)},
+  ${String(matches[0].member_key)},${String(matches[0].entitlement_key)},
   ${iso(matches[0].period_start)}::timestamptz,${requestKey},${outcome}
  ) AS status`;
  return String(rows[0]?.status||"unavailable");

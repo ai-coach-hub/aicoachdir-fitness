@@ -19,7 +19,7 @@ export async function POST(req:Request){
     const sql=membershipDb();
     const saved=await sql`INSERT INTO coach_onboarding(member_id,focus,goal,pace)
       SELECT ${user.id},${focus},${focus==="skip"?"":goal.trim()},${pace}
-      WHERE EXISTS(SELECT 1 FROM fitness_memberships WHERE clerk_user_id=${user.id}
+      WHERE EXISTS(SELECT 1 FROM public.coach_tool_members WHERE clerk_user_id=${user.id}
         AND email=${primary.emailAddress.toLowerCase().trim()} AND access_active)
       ON CONFLICT(member_id) DO UPDATE SET focus=excluded.focus,goal=excluded.goal,pace=excluded.pace,updated_at=now()
       RETURNING focus`;

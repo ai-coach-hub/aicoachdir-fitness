@@ -43,7 +43,7 @@ export async function gatedFitnessChat(
     process.env.SHARED_USAGE_MIGRATION_MODE==="rolling_renewal")
   return realHandler(request);
  if(status!=="reserved")return Response.json({ok:false,
-  error:status==="exhausted"?"Shared monthly AI allowance reached.":
+  error:status==="exhausted"?"You’ve used your shared messages for this period. See your dashboard for options.":
    status.startsWith("duplicate_")?"Request already submitted. Check saved chats before retrying.":
     "Shared allowance could not be verified. No AI request was made."
  },{status:status==="exhausted"?429:status.startsWith("duplicate_")?409:503});

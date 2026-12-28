@@ -491,7 +491,7 @@ export async function refreshLinkedMembershipStatus(
 export async function memberHasFitnessAccess(
   email: string,
   clerkUserId?: string,
-  options: { fallbackToPickaxeList?: boolean } = {},
+  options: { fallbackToPickaxeList?: boolean; paidOnly?: boolean } = {},
 ) {
   const memberEmail = canonicalMemberEmail(email);
   // Only verified, allowlisted Clerk testers may access private Fitness QA.
@@ -504,6 +504,14 @@ export async function memberHasFitnessAccess(
   // Backfill only an independently verified historical paid subscription.
   // Unmatched grandfathered members remain fully active.
   let existing = await getFitnessMembership(memberEmail);
+  if (!existing && process.env.VERCEL_ENV==="production") {
+    const {trialFor}=await import("./coachTrial");
+    const trial=await trialFor(memberEmail);
+    if(trial) {
+      if(options.paidOnly || !trial.active)return false;
+      return !clerkUserId || !!(await trialFor(memberEmail,clerkUserId))?.active;
+    }
+  }
   // Recover verified historical billing before falling back to legacy access.
   // Never infer paid status from an email or Terms acceptance alone.
   if (!existing && clerkUserId) {

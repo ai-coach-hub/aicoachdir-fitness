@@ -34,7 +34,7 @@ export async function POST(req:Request){
     if(action!=="save"||!validRules(rules)||!validZone(zone)||
       !/^[A-Za-z0-9_-]{87}$/.test(keys?.p256dh||"")||!/^[A-Za-z0-9_-]{22}$/.test(keys?.auth||""))
       return result({error:"Check your days, times and notification permission."},400);
-    const [member]=await sql`SELECT 1 FROM fitness_memberships WHERE clerk_user_id=${userId} AND access_active LIMIT 1`;
+    const [member]=await sql`SELECT 1 FROM public.coach_tool_members WHERE clerk_user_id=${userId} AND access_active LIMIT 1`;
     if(!member || (rules.some(r=>r.coach==="career")&&!careerLive()) ||
       (rules.some(r=>r.coach==="life")&&await lifeTester()!==userId))
       return result({error:"Check your coach access in the dashboard."},403);

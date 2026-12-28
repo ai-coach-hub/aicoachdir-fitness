@@ -1,3 +1,4 @@
+import {trialsEnabled} from "@/lib/coachTrial";
 import {careerLive} from "@/lib/careerCoachAccess";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -103,8 +104,9 @@ export default function HomePage() {
         <p className="lede">
           Build a workout plan, take control of your budget{lifeVisible ? ", and work toward personal goals" : ""}. Pick the coach you need, and return to your saved work from one member dashboard.
         </p>
+        {trialsEnabled()&&<p className={styles.heroPlanNote}><strong>7 days free for new members</strong> · 30 messages across all four coaches · No card or automatic charge</p>}
         <div className="cta-row">
-          <Link href="/fitness/signup" className="primary-button">Get Started</Link>
+          {trialsEnabled()?<Link href="/trial" className="primary-button">Start my free week</Link>:<Link href="/fitness/signup" className="primary-button">Get Started</Link>}
           <Link href={memberLoginUrl} className="secondary-button">Member Login</Link>
         </div>
         <p className={styles.heroPlanNote}>{fourTierSignups ? "Plans from $9/month · 100–600 AI Coach messages/month · Renews monthly until canceled" : "$15/month · One membership · 400 AI Coach messages/month · Automatically renews until canceled"}</p>

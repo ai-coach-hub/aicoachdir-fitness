@@ -1,3 +1,4 @@
+import {trialsEnabled} from "@/lib/coachTrial";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 type SignupPageProps = {
-  searchParams: Promise<{ destination?: string | string[]; tier?:string; billingMonths?:string }>;
+  searchParams: Promise<{ destination?: string | string[]; paid?:string; tier?:string; billingMonths?:string }>;
 };
 
 export default async function FitnessSignupPage({ searchParams }: SignupPageProps) {
@@ -42,6 +43,10 @@ export default async function FitnessSignupPage({ searchParams }: SignupPageProp
         <Link href="/" className="back-link">← Back to AI Coach Directory</Link>
       </section>
 
+      {trialsEnabled()&&!params.paid&&!params.tier&&<section className="returning-member-callout">
+        <div><h2>New here? Try all four coaches free.</h2><p>7 days · 30 shared messages · No credit card or automatic billing</p></div>
+        <Link href="/trial" className="primary-button">Start my free week</Link>
+      </section>}
       <section className="returning-member-callout" aria-label="Returning member login">
         <div>
           <p className="eyebrow compact-eyebrow">ALREADY SUBSCRIBED?</p>

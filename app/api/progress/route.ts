@@ -14,7 +14,7 @@ async function context(req:Request){
   const primary=u?.emailAddresses.find(e=>e.id===u.primaryEmailAddressId);
   if(!u||primary?.verification?.status!=="verified"||process.env.VERCEL_ENV!=="production")return null;
   const email=primary.emailAddress.trim().toLowerCase(),sql=membershipDb(),id=u.id;
-  const [member]=await sql`SELECT 1 FROM fitness_memberships WHERE email=${email} AND clerk_user_id=${id} AND access_active
+  const [member]=await sql`SELECT 1 FROM public.coach_tool_members WHERE email=${email} AND clerk_user_id=${id} AND access_active
     AND current_setting('neon.branch_id',true)='br-sparkling-glitter-aucpz59d'`;
   if(!member)return null;
   const zone=req.headers.get("x-progress-zone")||"UTC";

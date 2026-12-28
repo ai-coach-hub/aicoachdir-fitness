@@ -20,7 +20,7 @@ export async function plan(revision:string|null=null){
     CROSS JOIN LATERAL (SELECT (now() AT TIME ZONE r.zone)::date + n AS local_day) dates
     WHERE (${revision}::uuid IS NULL OR r.revision=${revision}::uuid)
       AND (rule->'days') @> to_jsonb(extract(dow from local_day)::int)
-      AND EXISTS (SELECT 1 FROM fitness_memberships m WHERE m.clerk_user_id=r.member_id AND m.access_active)
+      AND EXISTS (SELECT 1 FROM public.coach_tool_members m WHERE m.clerk_user_id=r.member_id AND m.access_active)
    )
    SELECT revision,coach,day::text,extract(epoch from instant)::bigint::text AS due
    FROM slots WHERE instant > now() AND instant <= now()+interval '30 hours'
@@ -42,7 +42,7 @@ export async function deliver(e:Event){
   const [device]=await sql`UPDATE coach_reminders r
     SET delivered=jsonb_set(delivered,ARRAY[${e.coach}::text],to_jsonb(${e.day}::text))
     WHERE revision=${e.revision}::uuid AND coalesce(delivered->>${e.coach}::text,'') < ${e.day}
-    AND EXISTS(SELECT 1 FROM fitness_memberships m WHERE m.clerk_user_id=r.member_id AND m.access_active)
+    AND EXISTS(SELECT 1 FROM public.coach_tool_members m WHERE m.clerk_user_id=r.member_id AND m.access_active)
     RETURNING subscription`;
   if(!device||!validEndpoint(device.subscription.endpoint)) return;
   const info=coaches[e.coach];
