@@ -4,9 +4,8 @@ import CoachLanding, { type CoachInfo } from "@/components/CoachLanding";
 const info: CoachInfo = {
   "slug": "ai-life-coach",
   "label": "AI COACHING FOR LIFE",
-  "headline": "Build stronger habits, reflect on goals, and move forward.",
-  "title": "AI Life Coach for Goal Setting and Daily Habits",
-  "description": "Explore practical goal setting, daily routines and personal growth with AI life coaching.",
+  "title": "AI Life Coach for Daily Habits and Goals",
+  "description": "Turn a personal goal into a daily routine, choose a small first step and review progress in My Goals with your AI Life Coach.",
   "image": "/images/ai-coaching-for-life.jpg",
   "intro": "Turn broad personal goals into manageable steps. Explore routines, reflect on progress and develop habits that fit your everyday life.",
   "cta": "Start Life Coach",
@@ -28,7 +27,11 @@ const info: CoachInfo = {
     ]
   ],
   "example": "Help me create a simple evening routine that makes tomorrow easier.",
-  "limit": "AI life coaching is not therapy, mental health treatment or crisis support."
+  "limit": "AI life coaching is not therapy, mental health treatment or crisis support.",
+  "guide": [
+    "How do I stick to a new habit when my schedule changes?",
+    "Tie the habit to something you already do. If you want to read more, try reading for five minutes after brushing your teeth. On a late night, read one paragraph. After a week, review which evenings worked and choose whether to change the time or the size of the goal."
+  ]
 };
 export const metadata: Metadata = {
   title: info.title + " | AI Coach Directory",

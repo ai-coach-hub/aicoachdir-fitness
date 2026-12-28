@@ -4,9 +4,9 @@ import SiteHeader from "@/components/SiteHeader";
 import styles from "./CoachLanding.module.css";
 
 export type CoachInfo = {
-  slug: string; label: string; headline: string; title: string; description: string;
+  slug: string; label: string; title: string; description: string;
   image: string; intro: string; cta: string; href: string; tool: string; toolHref: string;
-  features: string[][]; example: string; limit: string;
+  features: string[][]; guide: [string, string]; example: string; limit: string;
 };
 
 export default function CoachLanding({ info }: { info: CoachInfo }) {
@@ -28,7 +28,9 @@ export default function CoachLanding({ info }: { info: CoachInfo }) {
     <section className="feature-grid" aria-label="How the coach helps">
       {info.features.map(([title, body]) => <article key={title}><h2>{title}</h2><p>{body}</p></article>)}
     </section>
-    <section className={styles.example}>
+    <section id="practice" className={styles.example}>
+      <h2>{info.guide[0]}</h2>
+      <p>{info.guide[1]}</p>
       <h2>What can I ask my coach?</h2>
       <p>{info.example}</p>
       <h2>How do I get started?</h2>
@@ -36,7 +38,7 @@ export default function CoachLanding({ info }: { info: CoachInfo }) {
       <div className="cta-row"><Link href="/fitness/signup" className="primary-button">Get Started</Link><Link href="/" className="secondary-button">Explore Membership</Link></div>
     </section>
     <footer className="site-footer">
-      <div className="footer-links"><Link href="/">Home</Link><Link href="/ai-fitness-coach">Fitness Coach</Link><Link href="/ai-budgeting-coach">Budgeting Coach</Link><Link href="/ai-life-coach">Life Coach</Link><Link href="/terms">Terms &amp; Conditions</Link></div>
+      <div className="footer-links"><Link href="/">Home</Link><Link href="/ai-fitness-coach">Fitness Coach</Link><Link href="/ai-budgeting-coach">Budgeting Coach</Link><Link href="/ai-life-coach">Life Coach</Link><Link href="/ai-career-coach">Career Coach</Link><Link href="/terms">Terms &amp; Conditions</Link></div>
       <p className="trademark-notice">{info.limit} AI guidance may be inaccurate. See <Link href="/terms">Terms &amp; Conditions</Link>.</p>
       <p className="trademark-notice">© 2026 KCB Integrative LLC. All rights reserved.</p>
     </footer>

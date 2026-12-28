@@ -47,3 +47,5 @@ export default async function LifePage({searchParams=Promise.resolve({})}:{searc
     <p><Link href="/">Return to AI Coach Directory</Link></p>
   </main>;
 }
+
+export const metadata = { robots: { index: false, follow: true } };

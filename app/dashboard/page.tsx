@@ -74,3 +74,5 @@ export default async function DashboardPage() {
 function SymbolIcon({d}:{d:string}){
   return <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none" aria-hidden="true"><path d={d}/></svg>;
 }
+
+export const metadata = { robots: { index: false, follow: true } };
