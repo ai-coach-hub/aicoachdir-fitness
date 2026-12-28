@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; worker-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Offline tools | AI Coach Directory</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f6f3ff;background:#060e1b;font:16px/1.55 system-ui,sans-serif;color-scheme:dark}
+main{max-width:680px;margin:auto;padding:max(22px,env(safe-area-inset-top)) 17px calc(52px + env(safe-area-inset-bottom));overflow-wrap:anywhere}
+header,nav,.row{display:flex;flex-wrap:wrap;align-items:center;gap:9px;justify-content:space-between}
+h1{font-size:2rem;letter-spacing:-.04em;margin:22px 0 4px}h2{font-size:1.35rem;margin:18px 0 8px}
+a,summary{color:#dfbdff;font-weight:650}summary{cursor:pointer;padding:10px 0}
+article,form,details{background:#101d30;border:1px solid #36425d;padding:16px;margin:12px 0;border-radius:18px}
+p{margin:8px 0 14px}small,#status{color:#b9d4e5}#status{margin-bottom:16px}
+input,select,button{min-height:46px;font:inherit;padding:9px 12px;border:1px solid #556482;border-radius:12px;color:inherit;background:#0a1323;max-width:100%}
+input,select{display:block;width:100%;margin:4px 0 15px}button{cursor:pointer;font-weight:650}
+button.primary,button[aria-pressed=true]{background:#d6afff;color:#170f28;border-color:transparent}button:disabled{opacity:.55}
+nav button{flex:1;padding:8px 5px;font-size:.92rem}
+#queue{color:#ffdc9e}strong{display:block}#status:empty,#queue:empty{display:none}
+</style></head><body>
+<main>
+<header><a href="/dashboard">← Dashboard</a><button id="lock" hidden>Lock</button></header>
+<h1>Offline tools</h1><div id="status" role="status">Opening secure storage…</div>
+<div id="gate"></div><div id="queue"></div><nav id="tabs" aria-label="Saved tools"></nav>
+<section id="content"></section><div id="actions"></div>
+</main><script src="/saved-tools-v1.js"></script></body></html>
