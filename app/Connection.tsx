@@ -39,7 +39,7 @@ export default function Connection(){
       window.removeEventListener("pageshow",sync);
     };
   },[]);
-  return offline ? <div role="status" style={{position:"fixed",top:"env(safe-area-inset-top, 0px)",left:0,right:0,zIndex:9999,textAlign:"center",background:"#ffe1a1",color:"#19142b",padding:"6px",fontSize:14,pointerEvents:"none"}}>
-    Offline · Reconnect before sending or syncing
+  return offline ? <div role="status" style={{position:"fixed",top:"env(safe-area-inset-top, 0px)",left:0,right:0,zIndex:9999,textAlign:"center",background:"#ffe1a1",color:"#19142b",padding:"6px",fontSize:14,pointerEvents:"auto"}}>
+    Offline · <a style={{color:"inherit",fontWeight:700,textDecoration:"underline"}} href="/saved-tools.html">Open saved tools</a> · Chat needs internet
   </div> : null;
 }

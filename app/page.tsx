@@ -288,7 +288,7 @@ function HomeScreenHelp() {
       <summary>Add AI Coach to your home screen</summary>
       <p><strong>iPhone or iPad</strong> — Open this page in Safari. Tap Share, then Add to Home Screen. Turn on Open as Web App if shown, then tap Add.</p>
       <p><strong>Android</strong> — Open this page in Chrome. Tap the three-dot menu, then Add to Home screen and Install or Create shortcut.</p>
-      <p>Open AI Coach from your home screen and sign in with your existing account. An internet connection is required.</p>
+      <p>Open AI Coach from your home screen and sign in with your existing account. While online, open Offline tools on your dashboard to save an encrypted copy on this device. Unlock it to work offline and sync when reconnected. Chat requires internet.</p>
     </details>
   );
 }
