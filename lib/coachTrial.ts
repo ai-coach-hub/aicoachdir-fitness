@@ -13,13 +13,12 @@ export function trialsEnabled(){
 export async function trialFor(email:string,id?:string){
   if(!trialsEnabled())return null;
   const sql=membershipDb();
-  const [row]=await sql`SELECT t.started_at, t.started_at + interval '168 hours' AS ends_at,
+  const [row]=await sql`SELECT t.welcome,t.started_at, t.started_at + interval '168 hours' AS ends_at,
     now() >= t.started_at AND now() < t.started_at + interval '168 hours' AS active
-    FROM public.coach_trials t WHERE email=${email}
+    FROM public.coach_matching_trials t WHERE email=${email}
     AND (${id??null}::text IS NULL OR clerk_user_id=${id??null})
-    AND current_setting('neon.branch_id',true)='br-sparkling-glitter-aucpz59d'
-    AND NOT EXISTS (SELECT 1 FROM fitness_memberships m WHERE m.email=t.email OR m.clerk_user_id=t.clerk_user_id)`;
-  return row ? {active:row.active===true,start:new Date(row.started_at).toISOString(),end:new Date(row.ends_at).toISOString()} : null;
+    AND current_setting('neon.branch_id',true)='br-sparkling-glitter-aucpz59d'`;
+  return row ? {welcome:row.welcome===true,active:row.active===true,start:new Date(row.started_at).toISOString(),end:new Date(row.ends_at).toISOString()} : null;
 }
 
 export async function enrollTrial(email:string,id:string,createdAt:number){
