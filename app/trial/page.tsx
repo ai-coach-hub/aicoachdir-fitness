@@ -34,6 +34,7 @@ export default async function Trial({searchParams}:{searchParams:Promise<{login?
   const trial=primary?.verification?.status==="verified"?
     await trialFor(primary.emailAddress.trim().toLowerCase(),user?.id):null;
   if(trial?.active)redirect("/dashboard");
+  if(trial?.welcome)redirect("/welcome-back");
   return <main className="signup-shell">
     <SiteHeader compact/>
     <section className="login-config-card" style={{padding:"clamp(12px,3vw,36px)"}}>
@@ -46,7 +47,7 @@ export default async function Trial({searchParams}:{searchParams:Promise<{login?
           {params.login?<SignIn routing="hash" signUpUrl="/trial" forceRedirectUrl="/trial"/>:
           <SignUp routing="hash" signInUrl="/trial?login=1" forceRedirectUrl="/trial"/>}
         </div>:primary?.verification?.status!=="verified"?<p>Verify your primary email to continue.</p>:
-        params.ineligible?<p>Only new accounts can start a free week, once per person.</p>:
+        params.ineligible?<p>This offer is for new accounts. <Link href="/welcome-back">Check your Welcome Back Trial eligibility</Link>.</p>:
         <>{params.retry&&<p role="alert">We couldn’t verify eligibility. Please try again.</p>}
           <Agreement action={start}><TermsDocument/></Agreement></>}
       <div className="cta-row"><Link href="/fitness/signup?paid=1" className="secondary-button">View paid plans</Link>

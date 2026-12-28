@@ -542,6 +542,12 @@ export async function memberHasFitnessAccess(
     return true;
   }
 
+  if (existing?.stripe_status==="canceled" && !options.paidOnly && process.env.VERCEL_ENV==="production") {
+    const {trialFor}=await import("./coachTrial");
+    const trial=await trialFor(memberEmail,clerkUserId);
+    return !!(trial?.welcome && trial.active);
+  }
+
   // Operator-retired legacy account must never be recreated by stale Pickaxe access.
   // Preserve its Clerk identity, subscriptions and saved history.
   if (existing?.stripe_status === "retired_owner_requested") return false;

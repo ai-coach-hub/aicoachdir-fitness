@@ -82,10 +82,10 @@ async function resolveCurrentSharedUsageWithState(email:string):Promise<QuotaPer
   if(qaOnly.includes(normalized))return null;
  }
  let record=await getFitnessMembership(normalized);
- if(!record && process.env.VERCEL_ENV==="production"){
+ if((!record || (record.stripe_status==="canceled" && !record.access_active)) && process.env.VERCEL_ENV==="production"){
   const {trialFor}=await import("./coachTrial");
   const trial=await trialFor(normalized);
-  if(trial?.active)return {memberKey:trialKey(normalized),entitlementKey:"trial_week_v1",
+  if(trial?.active)return {memberKey:trialKey(normalized),entitlementKey:trial.welcome?"welcome_week_v1":"trial_week_v1",
    periodStart:trial.start,periodEnd:trial.end,limitUses:30};
  }
  if(!record || record.access_active!==true)return null;

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {welcomeEligible} from "@/lib/welcomeBack";
 import {trialFor,trialsEnabled} from "@/lib/coachTrial";
 import type { Metadata } from "next";
 import { currentUser } from "@clerk/nextjs/server";
@@ -68,6 +69,7 @@ export default async function MemberLoginPage({
   let hasAccess = false;
   let accessCheckFailed = false;
   let paymentNeedsAttention = false;
+  let canceled=false;
 
   if (user && email) {
     try {
@@ -83,6 +85,7 @@ export default async function MemberLoginPage({
       hasAccess = await memberHasFitnessAccess(email, user.id);
       if (!hasAccess) {
         const member = await getFitnessMembership(email);
+        canceled=member?.stripe_status==="canceled";
         paymentNeedsAttention = ["past_due", "unpaid", "incomplete", "paused"]
           .includes(String(member?.stripe_status || ""));
       }
@@ -93,6 +96,8 @@ export default async function MemberLoginPage({
 
   const trial=user?.primaryEmailAddress?.verification?.status==="verified" && !hasAccess && !accessCheckFailed
     ? await trialFor(email,user.id).catch(()=>null) : null;
+  const welcome=canceled && !trial && user?.primaryEmailAddress?.verification?.status==="verified"
+    ? await welcomeEligible(email,user.id).catch(()=>null) : false;
   const continuePath = destinationPath(destination);
   if (user && continuePath && (hasAccess || destination === "manage-subscription")) {
     redirect(continuePath);
@@ -123,8 +128,14 @@ export default async function MemberLoginPage({
           Choose Fitness, Budgeting, Life, or Career Coach from your member dashboard. Your saved workouts, budgets, and conversations stay with your account.
         </p>
 
-        {trial&&!trial.active?<p>Your free week has ended. You were not charged. <Link href="/fitness/signup?paid=1">Choose a plan to continue</Link></p>:
-          !hasAccess && !paymentNeedsAttention && trialsEnabled() && <p><Link href="/trial">New members can try all four coaches free for 7 days</Link></p>}
+        {welcome?<div className="verification-reminder">
+          <strong>Welcome back{user?.firstName?", "+user.firstName:""}!</strong>
+          <p>Rediscover all four coaches with 7 days free and 30 shared messages. Your saved work is waiting. No card or automatic charge.</p>
+          <Link href="/welcome-back" className="primary-button">Start my free week</Link>
+        </div>:welcome===null?<p><Link href="/welcome-back">Retry Welcome Back Trial eligibility check</Link></p>:
+          trial&&!trial.active?<p>Your free week has ended. You were not charged. <Link href="/fitness/signup?paid=1">Choose a plan to continue</Link></p>:
+          !hasAccess && !paymentNeedsAttention && !canceled && trialsEnabled() && <p><Link href="/trial">New members can try all four coaches free for 7 days</Link></p>}
+        {!user&&trialsEnabled()&&<p><Link href="/welcome-back">Former member? Check your Welcome Back Trial eligibility</Link></p>}
         <FitnessMemberLoginClient
           hasAccess={hasAccess}
           paymentNeedsAttention={paymentNeedsAttention}

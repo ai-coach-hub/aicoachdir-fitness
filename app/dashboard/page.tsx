@@ -50,7 +50,7 @@ export default async function DashboardPage() {
     <section className={styles.hero}>
       <h1>Welcome back{user.firstName ? ", " + user.firstName : ""}.</h1>
       {trial?.active?<div>
-        <p><strong>Free week</strong> · {meter?.kind==="shared" && meter.limit===30 ? meter.remaining+" of 30 messages left" : "30 messages shared across four coaches"}</p>
+        <p><strong>{trial.welcome?"Welcome Back Trial":"Free week"}</strong> · {meter?.kind==="shared" && meter.limit===30 ? meter.remaining+" of 30 messages left" : "30 messages shared across four coaches"}</p>
         <p>Ends {new Date(trial.end).toLocaleString("en-US",{timeZone:"America/Chicago",dateStyle:"medium",timeStyle:"short"})} CT. No automatic charge.</p>
         {meter?.kind==="shared" && !meter.remaining && <p>Keep using saved tools until your trial ends, or subscribe for more messages.</p>}
         <Link href="/fitness/signup?paid=1" className={styles.reminder}>See paid plans</Link>
