@@ -12,8 +12,22 @@ BEGIN
       VALUES(k||'@example.invalid',k,'cus_'||k,'sub_'||k,'canceled',false);
     INSERT INTO coach_trials(clerk_user_id,email,identity_key,terms_version,consent,started_at)
       VALUES(k,k||'@example.invalid',k,'test','test',now()-interval '90 days');
+    -- A canceled account alone cannot enroll, even through a direct insert.
+    BEGIN
     INSERT INTO coach_welcome_trials(clerk_user_id,email,identity_key,customer_id,subscription_id,last_ended_at,terms_version,consent,started_at)
-      VALUES(k,k||'@example.invalid',k,'cus_'||k,'sub_'||k,t-interval '1440 hours','test','test',t);
+      VALUES(k,k||'@example.invalid',k,'cus_'||k,'sub_'||k,least(t-interval '1440 hours',timestamptz '2026-12-01 00:00:00+00'),'test','test',t);
+      RAISE EXCEPTION 'uninvited cancellation accepted';
+    EXCEPTION WHEN foreign_key_violation THEN NULL;
+    END;
+    INSERT INTO coach_early_supporters VALUES(k,'cus_'||k,'sub_'||k);
+    BEGIN
+    INSERT INTO coach_welcome_trials(clerk_user_id,email,identity_key,customer_id,subscription_id,last_ended_at,terms_version,consent,started_at)
+      VALUES(k,k||'@example.invalid',k,'cus_'||k,'sub_new_'||k,least(t-interval '1440 hours',timestamptz '2026-12-01 00:00:00+00'),'test','test',t);
+      RAISE EXCEPTION 'replacement subscription accepted';
+    EXCEPTION WHEN foreign_key_violation THEN NULL;
+    END;
+    INSERT INTO coach_welcome_trials(clerk_user_id,email,identity_key,customer_id,subscription_id,last_ended_at,terms_version,consent,started_at)
+      VALUES(k,k||'@example.invalid',k,'cus_'||k,'sub_'||k,least(t-interval '1440 hours',timestamptz '2026-12-01 00:00:00+00'),'test','test',t);
     INSERT INTO coach_welcome_trials SELECT * FROM coach_welcome_trials WHERE clerk_user_id=k ON CONFLICT DO NOTHING;
     IF FOUND THEN RAISE EXCEPTION 'duplicate enrollment'; END IF;
     IF NOT EXISTS (SELECT FROM coach_tool_members WHERE clerk_user_id=k) THEN RAISE EXCEPTION 'tools unavailable'; END IF;
@@ -30,7 +44,7 @@ BEGIN
     UPDATE fitness_memberships SET stripe_status='unpaid',access_active=false WHERE clerk_user_id=k;
     IF EXISTS (SELECT FROM coach_tool_members WHERE clerk_user_id=k) THEN RAISE EXCEPTION 'debt'; END IF;
     UPDATE fitness_memberships SET stripe_status='canceled' WHERE clerk_user_id=k;
-    UPDATE coach_welcome_trials SET started_at=now()-interval '168 hours',last_ended_at=now()-interval '1700 hours' WHERE clerk_user_id=k;
+    UPDATE coach_welcome_trials SET started_at=now()-interval '168 hours',last_ended_at=least(now()-interval '1700 hours',timestamptz '2026-12-01 00:00:00+00') WHERE clerk_user_id=k;
     IF EXISTS (SELECT FROM coach_tool_members WHERE clerk_user_id=k) THEN RAISE EXCEPTION 'expired tools'; END IF;
     IF shared_ai_reserve(k,'welcome_week_v1',now()-interval '168 hours',now(),30,req,'career')<>'invalid' THEN RAISE EXCEPTION 'expiry'; END IF;
     RAISE EXCEPTION SQLSTATE 'Z9001' USING MESSAGE='discard synthetic records';

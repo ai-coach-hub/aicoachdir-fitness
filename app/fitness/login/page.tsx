@@ -130,12 +130,11 @@ export default async function MemberLoginPage({
 
         {welcome?<div className="verification-reminder">
           <strong>Welcome back{user?.firstName?", "+user.firstName:""}!</strong>
-          <p>Rediscover all four coaches with 7 days free and 30 shared messages. Your saved work is waiting. No card or automatic charge.</p>
+          <p>Thank you for helping us get AI Coach Directory off the ground. Enjoy 7 days on us, with 30 messages across all four coaches. No card required and no automatic charge.</p>
           <Link href="/welcome-back" className="primary-button">Start my free week</Link>
         </div>:welcome===null?<p><Link href="/welcome-back">Retry Welcome Back Trial eligibility check</Link></p>:
           trial&&!trial.active?<p>Your free week has ended. You were not charged. <Link href="/fitness/signup?paid=1">Choose a plan to continue</Link></p>:
           !hasAccess && !paymentNeedsAttention && !canceled && trialsEnabled() && <p><Link href="/trial">New members can try all four coaches free for 7 days</Link></p>}
-        {!user&&trialsEnabled()&&<p><Link href="/welcome-back">Former member? Check your Welcome Back Trial eligibility</Link></p>}
         <FitnessMemberLoginClient
           hasAccess={hasAccess}
           paymentNeedsAttention={paymentNeedsAttention}

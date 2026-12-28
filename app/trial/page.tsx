@@ -47,7 +47,7 @@ export default async function Trial({searchParams}:{searchParams:Promise<{login?
           {params.login?<SignIn routing="hash" signUpUrl="/trial" forceRedirectUrl="/trial"/>:
           <SignUp routing="hash" signInUrl="/trial?login=1" forceRedirectUrl="/trial"/>}
         </div>:primary?.verification?.status!=="verified"?<p>Verify your primary email to continue.</p>:
-        params.ineligible?<p>This offer is for new accounts. <Link href="/welcome-back">Check your Welcome Back Trial eligibility</Link>.</p>:
+        params.ineligible?<p>This offer is for new accounts. <Link href="/fitness/login">Sign in to your existing account</Link>.</p>:
         <>{params.retry&&<p role="alert">We couldn’t verify eligibility. Please try again.</p>}
           <Agreement action={start}><TermsDocument/></Agreement></>}
       <div className="cta-row"><Link href="/fitness/signup?paid=1" className="secondary-button">View paid plans</Link>
