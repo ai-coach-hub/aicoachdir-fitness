@@ -96,7 +96,7 @@ export default async function MemberLoginPage({
 
   const trial=user?.primaryEmailAddress?.verification?.status==="verified" && !hasAccess && !accessCheckFailed
     ? await trialFor(email,user.id).catch(()=>null) : null;
-  const welcome=canceled && !trial && user?.primaryEmailAddress?.verification?.status==="verified"
+  const welcome=!hasAccess && !accessCheckFailed && !paymentNeedsAttention && !trial && user?.primaryEmailAddress?.verification?.status==="verified"
     ? await welcomeEligible(email,user.id).catch(()=>null) : false;
   const continuePath = destinationPath(destination);
   if (user && continuePath && (hasAccess || destination === "manage-subscription")) {
@@ -134,7 +134,7 @@ export default async function MemberLoginPage({
           <Link href="/welcome-back" className="primary-button">Start my free week</Link>
         </div>:welcome===null?<p><Link href="/welcome-back">Retry Welcome Back Trial eligibility check</Link></p>:
           trial&&!trial.active?<p>Your free week has ended. You were not charged. <Link href="/fitness/signup?paid=1">Choose a plan to continue</Link></p>:
-          !hasAccess && !paymentNeedsAttention && !canceled && trialsEnabled() && <p><Link href="/trial">New members can try all four coaches free for 7 days</Link></p>}
+          !welcome && !hasAccess && !paymentNeedsAttention && !canceled && trialsEnabled() && <p><Link href="/trial">New members can try all four coaches free for 7 days</Link></p>}
         <FitnessMemberLoginClient
           hasAccess={hasAccess}
           paymentNeedsAttention={paymentNeedsAttention}
@@ -145,3 +145,4 @@ export default async function MemberLoginPage({
     </main>
   );
 }
+
