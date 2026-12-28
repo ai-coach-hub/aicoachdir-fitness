@@ -19,6 +19,12 @@ BEGIN
       RAISE EXCEPTION 'uninvited cancellation accepted';
     EXCEPTION WHEN foreign_key_violation THEN NULL;
     END;
+    BEGIN
+      INSERT INTO coach_early_supporters VALUES(k,'cus_'||k,'sub_'||k);
+      RAISE EXCEPTION 'customer outside frozen history accepted';
+    EXCEPTION WHEN foreign_key_violation THEN NULL;
+    END;
+    INSERT INTO coach_supporter_history VALUES('cus_'||k,'sub_'||k,timestamptz '2026-09-01');
     INSERT INTO coach_early_supporters VALUES(k,'cus_'||k,'sub_'||k);
     BEGIN
     INSERT INTO coach_welcome_trials(clerk_user_id,email,identity_key,customer_id,subscription_id,last_ended_at,terms_version,consent,started_at)

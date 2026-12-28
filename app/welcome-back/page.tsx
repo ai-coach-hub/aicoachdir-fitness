@@ -1,4 +1,4 @@
-import {SignIn} from "@clerk/nextjs";
+import {SignIn,SignUp} from "@clerk/nextjs";
 import {currentUser} from "@clerk/nextjs/server";
 import {redirect} from "next/navigation";
 import Link from "next/link";
@@ -26,9 +26,9 @@ async function start(data:FormData){
   redirect(ok?"/dashboard":"/welcome-back");
 }
 
-export default async function WelcomeBack({searchParams}:{searchParams:Promise<{retry?:string}>}){
+export default async function WelcomeBack({searchParams}:{searchParams:Promise<{retry?:string;register?:string}>}){
   const user=await currentUser(),primary=user?.primaryEmailAddress;
-  const retry=(await searchParams).retry;
+  const {retry,register}=await searchParams;
   let eligible=false,active=false,failed=false,used=false;
   if(user&&primary?.verification?.status==="verified"){
     const email=primary.emailAddress.trim().toLowerCase();
@@ -49,8 +49,9 @@ export default async function WelcomeBack({searchParams}:{searchParams:Promise<{
         <p>Enjoy 7 days on us with 30 messages shared across Fitness, Budgeting, Life and Career. Pick up where you left off with your saved workouts, budgets and goals.</p>
         <p>This one-time invitation is yours to use. No card required and no automatic charge.</p>
       </>}
-      {!user?<><p>Sign in with your original member account to view your invitation.</p>
-        <SignIn routing="hash" forceRedirectUrl="/welcome-back" signUpUrl="/trial"/></>:
+      {!user?<><p>Use the email you used for your original membership. If you only used Pickaxe, create a website login with that same email.</p>
+        {register?<SignUp routing="hash" forceRedirectUrl="/welcome-back" signInUrl="/welcome-back"/>:
+          <SignIn routing="hash" forceRedirectUrl="/welcome-back" signUpUrl="/welcome-back?register=1"/>}</>:
         primary?.verification?.status!=="verified"?<p>Verify your primary email to continue.</p>:
         failed?<p role="alert">We couldn’t check your billing history. <Link href="/welcome-back">Try again</Link></p>:
         eligible?<>{retry&&<p role="alert">Your trial could not be confirmed. Please try again.</p>}
