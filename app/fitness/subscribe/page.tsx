@@ -83,7 +83,7 @@ export default async function FitnessSubscribePage({ searchParams }: SubscribePa
     }
     await restoreVerifiedHistoricalBillingForMember(email, user.id);
     alreadyActive = await memberHasFitnessAccess(email, user.id, {
-      fallbackToPickaxeList: false,
+      paidOnly: true, fallbackToPickaxeList: false,
     });
   } catch {
     return (

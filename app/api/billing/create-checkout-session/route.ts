@@ -62,7 +62,7 @@ export async function POST(request: Request) {
 
   try {
     await restoreVerifiedHistoricalBillingForMember(email, user.id);
-    if (await memberHasFitnessAccess(email, user.id, { fallbackToPickaxeList: false })) {
+    if (await memberHasFitnessAccess(email, user.id, { paidOnly: true, fallbackToPickaxeList: false })) {
       return NextResponse.json(
         { ok: true, alreadyActive: true, url: destinationUrl },
         { headers: { "Cache-Control": "no-store" } },

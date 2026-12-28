@@ -113,7 +113,7 @@ export async function POST(request:Request) {
     const {memberUsageDisplay}=await import("@/lib/memberUsageDisplay");
     const usage=await memberUsageDisplay(email);
     const response=usage.kind==="shared"
-     ? `You have ${usage.remaining} of ${usage.limit} shared AI uses remaining this billing period.`
+     ? `You have ${usage.remaining} of ${usage.limit} shared AI messages remaining this period.`
      :usage.kind==="launch"
      ? `You have ${usage.remaining} of ${usage.limit} complimentary Life Coach uses remaining. Fitness and Budgeting remain on your existing allowance until renewal.`
      :"I can't verify your remaining AI uses yet. Your current coaching access is unchanged.";
@@ -212,7 +212,7 @@ export async function POST(request:Request) {
    if(result.status==="blocked")return json({ok:false,error:
     result.reason==="pending_renewal"?"Life Coach becomes available at your next billing period. Fitness and Budgeting remain available.":
     result.reason==="not_entitled"?"Life Coach launch allowance is available to verified active paid members. Please check your membership.":
-    result.reason==="exhausted"?"Your shared monthly AI allowance has been reached.":
+    result.reason==="exhausted"?"You’ve used your shared messages for this period. See your dashboard for options.":
     result.reason.startsWith("duplicate_")?"This request was already submitted. Check Previous chats.":
     "Membership or shared usage could not be verified."},
     result.reason==="exhausted"?429:result.reason.startsWith("duplicate_")?409:403);

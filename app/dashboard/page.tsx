@@ -1,3 +1,5 @@
+import {trialFor} from "@/lib/coachTrial";
+import {memberUsageDisplay} from "@/lib/memberUsageDisplay";
 import {pendingCount} from "@/lib/deletionRequests";
 import StartPlan,{type Plan} from "./StartPlan";
 import {isDirectoryOwner} from "@/lib/ownerAccess";
@@ -27,6 +29,8 @@ export default async function DashboardPage() {
     return <main className="signup-shell"><h1>Membership check unavailable</h1><p>Your existing membership and saved work are unchanged.</p><Link href="/dashboard">Try again</Link></main>;
   }
   if (!allowed) redirect("/fitness/login");
+  const trial=await trialFor(email,user.id).catch(()=>null);
+  const meter=trial?.active?await memberUsageDisplay(email):null;
   const careerAvailable=careerLive();
   let lifeAvailable = false;
   const lifeCheck=lifeTester().then(id=>id===user.id).catch(()=>false);
@@ -35,7 +39,7 @@ export default async function DashboardPage() {
     try{
       const sql=membershipDb();
       const [row]=await sql`SELECT m.created_at>now()-interval '48 hours' AS fresh,o.focus,o.goal,o.pace
-        FROM fitness_memberships m LEFT JOIN coach_onboarding o ON o.member_id=m.clerk_user_id
+        FROM public.coach_tool_members m LEFT JOIN coach_onboarding o ON o.member_id=m.clerk_user_id
         WHERE m.clerk_user_id=${user.id} AND m.email=${email} AND m.access_active LIMIT 1`;
       if(row)profile={fresh:!!row.fresh,initial:row.focus?{focus:row.focus,goal:row.goal,pace:row.pace}:null};
     }catch{ /* Keep existing member tools available if onboarding is down. */ }
@@ -45,7 +49,12 @@ export default async function DashboardPage() {
     <header className={styles.nav}><Link href="/dashboard" className={styles.brand}>AI Coach Directory</Link><nav aria-label="Member navigation"><a href="#coaches">Coaches</a><a href="#tools">Saved</a><Link href="/manage-subscription">Account</Link></nav></header>
     <section className={styles.hero}>
       <h1>Welcome back{user.firstName ? ", " + user.firstName : ""}.</h1>
-      <p>What will you work on today?</p>
+      {trial?.active?<div>
+        <p><strong>Free week</strong> · {meter?.kind==="shared" && meter.limit===30 ? meter.remaining+" of 30 messages left" : "30 messages shared across four coaches"}</p>
+        <p>Ends {new Date(trial.end).toLocaleString("en-US",{timeZone:"America/Chicago",dateStyle:"medium",timeStyle:"short"})} CT. No automatic charge.</p>
+        {meter?.kind==="shared" && !meter.remaining && <p>Keep using saved tools until your trial ends, or subscribe for more messages.</p>}
+        <Link href="/fitness/signup?paid=1" className={styles.reminder}>See paid plans</Link>
+      </div>:<p>What will you work on today?</p>}
       <a href="/saved-tools.html" className={styles.reminder} style={{marginRight:10,marginBottom:8}}>Offline tools</a>
       <Link href="/progress" className={styles.reminder} style={{marginRight:10,marginBottom:8}}><SymbolIcon d="M4 20V12M12 20V4M20 20V8"/>My Progress</Link>
       <Link href="/reminders" className={styles.reminder}><SymbolIcon d="M4 17h16l-2-3V9a6 6 0 0 0-12 0v5ZM10 21h4"/>Coach Reminders</Link>

@@ -1,3 +1,5 @@
+import Link from "next/link";
+import {trialFor,trialsEnabled} from "@/lib/coachTrial";
 import type { Metadata } from "next";
 import { currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
@@ -89,6 +91,8 @@ export default async function MemberLoginPage({
     }
   }
 
+  const trial=user?.primaryEmailAddress?.verification?.status==="verified" && !hasAccess && !accessCheckFailed
+    ? await trialFor(email,user.id).catch(()=>null) : null;
   const continuePath = destinationPath(destination);
   if (user && continuePath && (hasAccess || destination === "manage-subscription")) {
     redirect(continuePath);
@@ -119,6 +123,8 @@ export default async function MemberLoginPage({
           Choose Fitness, Budgeting, Life, or Career Coach from your member dashboard. Your saved workouts, budgets, and conversations stay with your account.
         </p>
 
+        {trial&&!trial.active?<p>Your free week has ended. You were not charged. <Link href="/fitness/signup?paid=1">Choose a plan to continue</Link></p>:
+          !hasAccess && !paymentNeedsAttention && trialsEnabled() && <p><Link href="/trial">New members can try all four coaches free for 7 days</Link></p>}
         <FitnessMemberLoginClient
           hasAccess={hasAccess}
           paymentNeedsAttention={paymentNeedsAttention}
