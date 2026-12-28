@@ -5,7 +5,7 @@ import ts from "typescript";
 const code=readFileSync(new URL("../lib/welcomeEligibility.ts",import.meta.url),"utf8");
 const exports={};
 new Function("exports",ts.transpileModule(code,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText)(exports);
-const now=1800000000000, cutoff=now/1000-60*86400;
+const cutoff=Date.parse("2026-12-28T20:43:13Z")/1000, now=(cutoff+10)*1000;
 const email="former@example.invalid";
 const customer={id:"cus_A",email,livemode:true,balance:0};
 const sub={id:"sub_A",customer:"cus_A",livemode:true,status:"canceled",ended_at:cutoff};
@@ -19,12 +19,12 @@ function check(overrides={}){
     return {data:rows[key],has_more:false};
   },email,"cus_A","sub_A",now);
 }
-test("eligible precisely at 60 days with a paid invoice",async()=>{
+test("eligible immediately for a paid membership ended before the frozen cutoff",async()=>{
   assert.equal(await check(),new Date(cutoff*1000).toISOString());
   assert.ok(await check({invoices:[{...invoice,parent:null,subscription:"sub_A"}]}));
 });
 for(const [label,changes] of Object.entries({
-  recent:{subscriptions:[{...sub,ended_at:cutoff+1}]},
+  afterCutoff:{subscriptions:[{...sub,ended_at:cutoff+1}]},
   outstandingInvoice:{invoices:[invoice,{...invoice,status:"open",amount_remaining:900}]},
   debt:{customers:[{...customer,balance:1}]},
   canceledWithoutPayment:{invoices:[{...invoice,amount_paid:0}]},

@@ -48,5 +48,5 @@ export async function welcomeEnd(read:Read,email:string,customerId:string,subscr
       if(id===customerId && sub===subscriptionId && inv.status==="paid" && Number(inv.amount_paid)>0)paid=true;
     }
   }
-  return linked&&paid&&ended*1000<=now-60*86400000?new Date(ended*1000).toISOString():null;
+  return linked&&paid&&ended*1000<=Math.min(now,Date.parse("2026-12-28T20:43:13.218Z"))?new Date(ended*1000).toISOString():null;
 }

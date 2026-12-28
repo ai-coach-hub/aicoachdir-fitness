@@ -14,7 +14,7 @@ export async function welcomeEligible(email:string,id:string,enroll=false){
     FROM public.coach_supporter_history h
     LEFT JOIN fitness_memberships m ON m.email=${email}
     WHERE current_setting('neon.branch_id',true)='br-sparkling-glitter-aucpz59d'
-    AND h.ended_at<=now()-interval '1440 hours'
+    AND h.ended_at<=now()
     AND (m.email IS NULL OR (m.clerk_user_id=${id} AND NOT m.access_active AND m.stripe_status='canceled'
       AND m.stripe_customer_id=h.customer_id AND m.stripe_subscription_id=h.subscription_id))
     AND NOT EXISTS (SELECT 1 FROM fitness_memberships f WHERE f.email<>${email}

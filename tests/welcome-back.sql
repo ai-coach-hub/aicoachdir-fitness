@@ -15,7 +15,7 @@ BEGIN
     -- A canceled account alone cannot enroll, even through a direct insert.
     BEGIN
     INSERT INTO coach_welcome_trials(clerk_user_id,email,identity_key,customer_id,subscription_id,last_ended_at,terms_version,consent,started_at)
-      VALUES(k,k||'@example.invalid',k,'cus_'||k,'sub_'||k,least(t-interval '1440 hours',timestamptz '2026-12-01 00:00:00+00'),'test','test',t);
+      VALUES(k,k||'@example.invalid',k,'cus_'||k,'sub_'||k,least(t,timestamptz '2026-12-28 20:43:13+00'),'test','test',t);
       RAISE EXCEPTION 'uninvited cancellation accepted';
     EXCEPTION WHEN foreign_key_violation THEN NULL;
     END;
@@ -28,12 +28,12 @@ BEGIN
     INSERT INTO coach_early_supporters VALUES(k,'cus_'||k,'sub_'||k);
     BEGIN
     INSERT INTO coach_welcome_trials(clerk_user_id,email,identity_key,customer_id,subscription_id,last_ended_at,terms_version,consent,started_at)
-      VALUES(k,k||'@example.invalid',k,'cus_'||k,'sub_new_'||k,least(t-interval '1440 hours',timestamptz '2026-12-01 00:00:00+00'),'test','test',t);
+      VALUES(k,k||'@example.invalid',k,'cus_'||k,'sub_new_'||k,least(t,timestamptz '2026-12-28 20:43:13+00'),'test','test',t);
       RAISE EXCEPTION 'replacement subscription accepted';
     EXCEPTION WHEN foreign_key_violation THEN NULL;
     END;
     INSERT INTO coach_welcome_trials(clerk_user_id,email,identity_key,customer_id,subscription_id,last_ended_at,terms_version,consent,started_at)
-      VALUES(k,k||'@example.invalid',k,'cus_'||k,'sub_'||k,least(t-interval '1440 hours',timestamptz '2026-12-01 00:00:00+00'),'test','test',t);
+      VALUES(k,k||'@example.invalid',k,'cus_'||k,'sub_'||k,least(t,timestamptz '2026-12-28 20:43:13+00'),'test','test',t);
     INSERT INTO coach_welcome_trials SELECT * FROM coach_welcome_trials WHERE clerk_user_id=k ON CONFLICT DO NOTHING;
     IF FOUND THEN RAISE EXCEPTION 'duplicate enrollment'; END IF;
     IF NOT EXISTS (SELECT FROM coach_tool_members WHERE clerk_user_id=k) THEN RAISE EXCEPTION 'tools unavailable'; END IF;
