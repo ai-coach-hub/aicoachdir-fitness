@@ -3,7 +3,10 @@
 const $=id=>document.getElementById(id);
 const enc=new TextEncoder(),random=n=>crypto.getRandomValues(new Uint8Array(n));
 const tabs={fitness:"Workouts",months:"Budget",life:"Goals",career:"Career"};
-let db,record,key,state,tab="fitness",month="",busy=false,attempt=0,epoch=0,idle,dirty=false;
+const path=location.pathname;
+const initial=path.startsWith("/budget")||location.hash==="#budget"?"months":
+  path==="/life"?"life":path==="/career"?"career":"fitness";
+let db,record,key,state,tab=initial,month="",busy=false,attempt=0,epoch=0,idle,dirty=false;
 const say=s=>$("status").textContent=s;
 function node(parent,tag,label,cls){
   const e=document.createElement(tag);
@@ -196,6 +199,12 @@ addEventListener("offline",()=>{if(state)summary()});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&state?.pending.length)void sync()});
 function summary(){
   const q=$("queue");q.replaceChildren();
+  const plans=[state.fitness?.plan,state.fitness?.plan?.nextPlan?.plan||state.fitness?.plan?.nextPlan];
+  const ready=plans.some(p=>Object.keys(p?.workouts||{}).length);
+  const available=state.months?.length||0;
+  const report=node(q,"small");
+  report.textContent="Workouts: "+(ready?"saved offline":state.fitness?"no plan saved":"download needed")+
+    " · Budget: "+(available?available+(available===1?" month":" months")+" saved offline":state.months?"no months saved":"download needed");
   say((navigator.onLine?"Last download":"Offline · Last download")+" "+new Date(state.updated).toLocaleString()+
     (state.stale?.length?" · Could not refresh "+state.stale.join(", "):""));
   if(!state.pending.length)return;
@@ -219,19 +228,22 @@ function entry(parent,title,submit){
 }
 function workouts(root){
   const {plan,history}=state.fitness;
-  if(!plan)return node(root,"p","Save a workout plan online first.");
+  if(!plan||!Object.keys(plan.workouts||{}).length&&!plan.nextPlan)return node(root,"p","Save a workout plan online, then use Sync now before disconnecting.");
   const next=plan.nextPlan?.plan||plan.nextPlan;
   for(const part of [plan,next].filter(Boolean)){
     const flex=part.scheduleMode==="flexible_sequence";
-    const rows=flex?Object.keys(part.workouts||{}).map(workoutId=>({workoutId,date:today()})):part.weekSchedule||[];
+    const rows=flex?Object.keys(part.workouts||{}).map(workoutId=>({workoutId,date:today()})):
+      Array.isArray(part.weekSchedule)?part.weekSchedule:[];
     if(part===next)node(root,"h2","Next week");
-    for(const r of rows){
+    const unscheduled=Object.keys(part.workouts||{}).filter(id=>!rows.some(row=>row?.workoutId===id));
+    for(const r of [...rows,...unscheduled.map(workoutId=>({workoutId}))]){
+      if(!r)continue;
       const w=part.workouts?.[r.workoutId];
       if(!w)continue;
       const d=node(root,"details"),title=w.title||w.name||r.workoutId;
-      node(d,"summary",(flex?"":r.date+" · ")+title);
+      node(d,"summary",(flex||!r.date?"":r.date+" · ")+title);
       if(w.durationMinutes)node(d,"small",w.durationMinutes+" min");
-      for(const x of [w.description,w.notes,w.instructions,...(w.exercises||[])]){
+      for(const x of [w.description,w.notes,w.instructions,...(Array.isArray(w.exercises)?w.exercises:[])]){
         if(!x)continue;
         node(d,"p",typeof x==="string"?x:Object.entries(x).filter(([k,v])=>!["id","trackingType"].includes(k)&&v!=null).map(([k,v])=>k+" "+(typeof v==="object"?JSON.stringify(v):v)).join(" · "));
       }
