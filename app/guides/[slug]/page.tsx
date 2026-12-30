@@ -1,3 +1,4 @@
+import { freeTools } from "@/lib/freeTools";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -82,7 +83,9 @@ export default async function GuidePage({ params }: Props) {
         <Link href="/" className="secondary-button">Compare plans</Link>
       </div>
       <h2>Related guides</h2>
-      <ul>{guides.filter(g => g.coach === guide.coach && g.slug !== guide.slug).map(g =>
+      <ul>{freeTools.filter(t => t.coach === guide.coach).map(t =>
+        <li key={t.slug}><Link prefetch={false} href={"/tools/" + t.slug}>Free {t.title}</Link></li>)}
+        {guides.filter(g => g.coach === guide.coach && g.slug !== guide.slug).map(g =>
         <li key={g.slug}><Link prefetch={false} href={"/guides/" + g.slug}>{g.title}</Link></li>)}</ul>
     </article>
     <footer className="site-footer">
