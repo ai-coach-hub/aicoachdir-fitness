@@ -54,7 +54,9 @@ test("workout tracker renders editable set fields for reps weight time and dista
   assert.match(text, /Set \{setIndex \+ 1\}/);
   assert.match(text, /placeholder="Weight"/);
   assert.match(text, /placeholder="Reps"/);
-  assert.match(text, /placeholder="Time"/);
+  assert.match(text, /placeholder="Time \(m:ss\)"/);
+  assert.match(text, /<SetCountdown targets=\{exercise\.targets\}/);
+  assert.match(text, /onFinish=\{time => updateTrackerSet\(exerciseIndex, setIndex, "time", time\)/);
   assert.match(text, /placeholder="Distance"/);
   assert.match(text, /Skip exercise/);
 });
@@ -84,7 +86,7 @@ test("workout tracker only shows fields that match the exercise prescription", a
   const text = await memberHubSource();
 
   assert.match(text, /trackerFieldVisibility/);
-  assert.match(text, /fields:\s*trackerFieldVisibility\(exercise\)/);
+  assert.match(text, /fields:\s*trackerFieldVisibility\(exercise \?\? \{name\}, workout\)/);
   assert.match(text, /exercise\.fields\.weight/);
   assert.match(text, /exercise\.fields\.reps/);
   assert.match(text, /exercise\.fields\.time/);
