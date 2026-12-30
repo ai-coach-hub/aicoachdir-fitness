@@ -97,6 +97,7 @@ type WorkoutScope = "current" | "next" | "individual";
 
 type TrackerSet = {
   rowId: string;
+  done?: boolean;
   weight: string;
   reps: string;
   time: string;
@@ -411,6 +412,23 @@ function SetCountdown({targets, label, onFinish}: {
       <div role="status" style={{color:"#9ef27a"}}>{target > 0 && !left ? "Time’s up · Time entered" : ""}</div>
     </div>
   );
+}
+
+function completedSetSummary(set: TrackerSet) {
+  return [
+    set.weight && "Weight " + set.weight,
+    set.reps && set.reps + (set.reps === "1" ? " rep" : " reps"),
+    set.time && "Time " + set.time,
+    set.distance && "Distance " + set.distance,
+  ].filter(Boolean).join(" · ");
+}
+
+function nextOpenSet(exercises: TrackerExercise[], rowId: string) {
+  const rows = exercises.flatMap(ex => ex.skipped ? [] : ex.sets);
+  const index = rows.findIndex(row => row.rowId === rowId);
+  const next = rows.slice(index + 1).find(row => !row.done)
+    ?? rows.slice(0, index).find(row => !row.done);
+  return next?.rowId;
 }
 
 function emptyTrackerSet(): TrackerSet {
@@ -747,6 +765,25 @@ export default function FitnessChatPage() {
             },
       ),
     );
+  }
+
+  const setDestination = useRef<string | null>(null);
+  useEffect(() => {
+    if (!setDestination.current) return;
+    const row = document.getElementById(setDestination.current);
+    setDestination.current = null;
+    if (!row) return;
+    row.focus({preventScroll:true});
+    row.scrollIntoView({block:"center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
+  }, [trackerExercises]);
+
+  function markSet(rowId: string, done: boolean) {
+    const next = done ? nextOpenSet(trackerExercises, rowId) : rowId;
+    setDestination.current = next ? "set-" + next : "tracker-finish";
+    setTrackerExercises(items => items.map(exercise => ({
+      ...exercise,
+      sets: exercise.sets.map(set => set.rowId === rowId ? {...set, done} : set),
+    })));
   }
 
   function toggleTrackerExercise(exerciseIndex: number) {
@@ -1421,9 +1458,21 @@ export default function FitnessChatPage() {
                           {!exercise.skipped ? (
                             <>
                               <div className="tracker-set-list">
-                                {exercise.sets.map((set, setIndex) => (
+                                {exercise.sets.map((set, setIndex) => set.done ? (
+                                  <button key={set.rowId} type="button" disabled={!!completionBusyKey}
+                                    style={{display:"flex", alignItems:"center", gap:10, flexWrap:"wrap", minHeight:46,
+                                      padding:"10px 12px", borderRadius:12, background:"rgba(118,216,78,.08)",
+                                      border:"1px solid rgba(158,242,122,.28)", color:"#9ef27a", textAlign:"left", font:"inherit"}}
+                                    onClick={() => markSet(set.rowId, false)}>
+                                    <strong>✓ Set {setIndex + 1}</strong>
+                                    <span style={{color:"#dfe9f3", overflowWrap:"anywhere", minWidth:0}}>{completedSetSummary(set) || "Complete"}</span>
+                                    <span style={{marginLeft:"auto"}}>Edit</span>
+                                  </button>
+                                ) : (
                                   <div
                                     key={set.rowId}
+                                    id={"set-" + set.rowId} tabIndex={-1} role="group"
+                                    aria-label={exercise.name + " set " + (setIndex + 1)}
                                     className={`tracker-set-row tracker-fields-${
                                       Object.values(exercise.fields).filter(Boolean).length
                                     }`}
@@ -1475,6 +1524,11 @@ export default function FitnessChatPage() {
                                         aria-label={`${exercise.name} set ${setIndex + 1} distance`}
                                       />
                                     ) : null}
+                                    <button type="button" className="secondary-button"
+                                      style={{minHeight:44, color:"#9ef27a", fontSize:15, flex:"1 1 auto"}}
+                                      disabled={!!completionBusyKey} onClick={() => markSet(set.rowId, true)}>
+                                      Mark set complete
+                                    </button>
                                     {exercise.sets.length > 1 ? (
                                       <button
                                         type="button"
@@ -1538,7 +1592,7 @@ export default function FitnessChatPage() {
 
                   {completionError ? <p className="member-error">{completionError}</p> : null}
 
-                  <div className="workout-tracker-actions">
+                  <div className="workout-tracker-actions" id="tracker-finish" tabIndex={-1}>
                     <button
                       type="button"
                       className="primary-button"
