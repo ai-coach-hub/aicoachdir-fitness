@@ -1355,17 +1355,25 @@ footer { padding: 30px 0 48px; border-top: 1px solid rgba(255,255,255,.07); colo
   }
 }
 @media (max-width: 900px) {
-  .member-coach-layout { grid-template-columns: 1fr; }
+  .member-coach-layout { grid-template-columns: minmax(0, 1fr); }
+  .member-coach-layout > * { min-width: 0; overflow-wrap: anywhere; }
+  .member-coach-layout .member-chat-messages { grid-template-columns: minmax(0, 1fr); }
   .chat-history-rail,
   .member-plan-glance { position: static; }
   .chat-history-list {
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(190px, 240px);
-    overflow-x: auto;
-    overflow-y: hidden;
+    grid-template-columns: minmax(0, 1fr);
     max-height: none;
-    padding-bottom: 4px;
+    padding-right: 0;
   }
+  /* View all chats opens the complete history. */
+  .chat-history-item:nth-child(n + 3) { display: none; }
+  .chat-history-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+  }
+  .chat-history-item span { max-width: 12ch; text-align: right; }
   .workout-card-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 680px) {
