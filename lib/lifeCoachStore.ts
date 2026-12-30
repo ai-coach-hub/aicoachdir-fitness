@@ -2,7 +2,7 @@ import { selectLifeMemories } from "./lifeCoachMemory";
 import { neon } from "@neondatabase/serverless";
 
 export type LifeMessage = { role: "user" | "assistant"; text: string; createdAt: string };
-export type LifeThread = { id: string; title: string; updatedAt: string };
+export type LifeThread = { archived?:boolean; id: string; title: string; updatedAt: string };
 const validId = (id: string) => /^life-coach-[a-zA-Z0-9_-]{8,90}$/.test(id);
 
 function productionOpeningReady(){
@@ -34,6 +34,7 @@ const PRIVATE_PREVIEW_BRANCH = "feature/life-coach-agent-sandbox-20261011";
 const PRIVATE_NEON_BRANCH_ID = "br-autumn-breeze-auw38rgr";
 const PRODUCTION_NEON_BRANCH_ID = "br-sparkling-glitter-aucpz59d";
 
+export const lifeChatDatabase = db;
 async function db() {
   const privatePreview=process.env.VERCEL_ENV==="preview" &&
     process.env.VERCEL_GIT_COMMIT_REF===PRIVATE_PREVIEW_BRANCH;
@@ -77,9 +78,10 @@ async function db() {
 }
 export async function listLifeThreads(member: string): Promise<LifeThread[]> {
   const sql = await db();
-  const rows = await sql`SELECT id,title,updated_at FROM life_chat_threads
-    WHERE member_id=${member} ORDER BY updated_at DESC LIMIT 50`;
-  return rows.map(r=>({id:String(r.id),title:String(r.title),updatedAt:String(r.updated_at)}));
+  const rows = await sql`SELECT t.id,coalesce(s.custom_title,t.title) AS title,t.updated_at,s.archived FROM life_chat_threads t
+    LEFT JOIN coach_chat_settings s ON s.coach='life' AND s.owner_id=t.member_id AND s.thread_id=t.id
+    WHERE t.member_id=${member} ORDER BY t.updated_at DESC`;
+  return rows.map(r=>({id:String(r.id),archived:!!r.archived,title:String(r.title),updatedAt:String(r.updated_at)}));
 }
 export async function readLifeThread(member: string, id: string): Promise<LifeMessage[]|null> {
   if(!validId(id)) return null;
@@ -88,7 +90,7 @@ export async function readLifeThread(member: string, id: string): Promise<LifeMe
     WHERE member_id=${member} AND id=${id} LIMIT 1`;
   if(!existing.length) return null;
   const rows = await sql`SELECT role,body,created_at FROM life_chat_messages
-    WHERE member_id=${member} AND conversation_id=${id} ORDER BY id ASC LIMIT 200`;
+    WHERE member_id=${member} AND conversation_id=${id} ORDER BY id ASC`;
   return rows.map(r=>({role:r.role as LifeMessage["role"],text:String(r.body),createdAt:String(r.created_at)}));
 }
 // Look up previous messages belonging to this authenticated Clerk member only.
@@ -138,12 +140,13 @@ export async function saveLifeTurn(member: string,id: string,question: string,an
 // Read-only, member-scoped list of explicit goals. Never infer goals from model output.
 export async function listLifeGoals(member: string): Promise<{text:string;date:string}[]> {
   const sql=await db();
-  const rows=await sql`SELECT body,created_at FROM life_chat_messages
-    WHERE member_id=${member} AND role='user'
+  const rows=await sql`SELECT body,created_at FROM (
+    SELECT id,body,created_at FROM life_chat_messages WHERE member_id=${member} AND role='user'
       AND (lower(body) LIKE '%my goal%' OR lower(body) LIKE '%my priority%'
         OR lower(body) LIKE '%i want to%' OR lower(body) LIKE '%i plan to%'
         OR lower(body) LIKE '%i aim to%' OR lower(body) LIKE '%i would like%')
-    ORDER BY id DESC LIMIT 80`;
+    UNION ALL SELECT source_message_id,goal,created_at FROM life_preserved_goals WHERE member_id=${member}
+    ) goals ORDER BY id DESC LIMIT 80`;
   const seen=new Set<string>();
   return rows.flatMap(row=>{
     const text=String(row.body).trim().replace(/\s+/g," ").slice(0,450);

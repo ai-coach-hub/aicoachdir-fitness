@@ -13,9 +13,12 @@ export async function GET(request: Request) {
     const sql = await careerDb();
     if (thread !== null) {
       if (!uuid(thread)) return reply({error:'Invalid conversation.'},400);
-      return reply({turns:await sql`SELECT request_id,question,answer,status FROM career_chat_turns WHERE member_id=${member.id} AND thread_id=${thread}::uuid ORDER BY created_at LIMIT 100`});
+      return reply({turns:await sql`SELECT request_id,question,answer,status FROM career_chat_turns WHERE member_id=${member.id} AND thread_id=${thread}::uuid ORDER BY created_at`});
     }
-    return reply({threads:await sql`SELECT thread_id, (array_agg(question ORDER BY created_at))[1] AS title FROM career_chat_turns WHERE member_id=${member.id} GROUP BY thread_id ORDER BY max(created_at) DESC LIMIT 50`});
+    return reply({threads:await sql`SELECT t.thread_id,coalesce(s.custom_title,(array_agg(left(t.question,100) ORDER BY t.created_at))[1]) AS title,
+      max(t.created_at) AS "updatedAt",s.archived FROM career_chat_turns t LEFT JOIN coach_chat_settings s ON
+      s.coach='career' AND s.owner_id=t.member_id AND s.thread_id=t.thread_id::text
+      WHERE t.member_id=${member.id} GROUP BY t.thread_id,s.custom_title,s.archived ORDER BY max(t.created_at) DESC`});
   } catch { return reply({error:'History unavailable.'},503); }
 }
 export async function POST(request: Request) {

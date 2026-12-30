@@ -1,9 +1,10 @@
 "use client";
+import ChatHistory from "@/components/ChatHistory";
 import {FormEvent,useEffect,useRef,useState} from "react";
 import styles from "./LifeChat.module.css";
 import { cleanLifeCoachText, isLifeCoachSectionHeading } from "@/lib/lifeCoachFormatting";
 type Msg={role:"user"|"assistant";text:string};
-type Thread={id:string;title:string;updatedAt:string};
+type Thread={archived?:boolean;id:string;title:string;updatedAt:string};
 const intros=[
  "What's one thing you'd like to make progress on this week?",
  "Want help turning a big goal into a manageable first step?",
@@ -154,14 +155,14 @@ export default function LifeChat({privatePreview=false,initialGoals=false}:{priv
      {goalsState==="ready"&&goals.map((g,i)=><div key={i} className={styles.goalEntry}><p>{g.text}</p><button className={styles.goalContinue} type="button" disabled={busy||openingThread} onClick={()=>{pendingRequest.current=null;setId("");setMessages([]);setError("");setInput("Help me take a practical next step toward this goal: "+g.text);setShowGoals(false);}}>Continue with Life Coach</button></div>)}
     </div>}
    <button className={styles.newButton} type="button" disabled={busy||openingThread} onClick={()=>{pendingRequest.current=null;setId("");setMessages([]);setError("");}}>New Chat</button>
-   <div className={styles.threadList}>
+   <div style={{minWidth:0,width:"100%"}}>
     {historyState==="loading"&&<p role="status" style={{color:"var(--muted)"}}>Loading previous chats…</p>}
     {historyState==="error"&&<div role="alert">
      <p>Previous chats couldn't be loaded. They have not been deleted.</p>
      <button type="button" disabled={busy||openingThread} onClick={()=>{setHistoryState("loading");void loadThreads();}}>Retry loading chats</button>
     </div>}
-    {historyState==="ready"&&threads.length===0&&<p style={{color:"var(--muted)"}}>No previous chats yet.</p>}
-    {threads.map(t=><button key={t.id} className={styles.threadButton} type="button" disabled={busy||openingThread} aria-pressed={t.id===id} onClick={()=>void open(t.id)} style={{background:t.id===id?"#1b3440":"#0c1c2b"}}>{t.title}</button>)}
+    <ChatHistory coach="life" items={threads} current={id} open={open} disabled={busy||openingThread||historyState!=="ready"}
+     changed={(chatId,action,title)=>{if(action==='delete'||action==='archive'){if(id===chatId){pendingRequest.current=null;setId('');setMessages([]);setInput('');}} setThreads(old=>old.filter(t=>action!=='delete'||t.id!==chatId).map(t=>t.id!==chatId?t:action==='rename'?{...t,title}:{...t,archived:action==='archive'}));}}/>
    </div>
   </aside>
   <div className={styles.chatPanel}>
