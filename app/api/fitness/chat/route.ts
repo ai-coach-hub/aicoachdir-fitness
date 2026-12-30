@@ -1,3 +1,5 @@
+import { saveChatWorkout } from "@/lib/fitnessChatWorkoutDb";
+import { sessionText, skipWorkout } from "@/lib/fitnessChatSessions";
 import { currentUser } from "@clerk/nextjs/server";
 import { createHmac } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
@@ -1703,6 +1705,7 @@ function buildCoachQualityMessage(message: string) {
 
   return [
     "APPLICATION COACHING QUALITY RULES - apply silently.",
+    "The app stores completed individual workouts automatically. Give each a title, then a warm-up, a main block with one exercise and its dose per line, and a cool-down. Never ask whether to save, ask for a save confirmation, or claim storage success or failure. Do not invoke a save Action for a standalone session. Keep all safety, validation and scheduled plan rules.",
     "Use the active subject from recent context and answer the member directly.",
     "If enough information exists, give a concrete next step now instead of generic talking points or an arbitrary check-back delay.",
     "Do not broaden scope or re-ask known information. Be concise, specific, and actionable.",
@@ -1719,6 +1722,7 @@ function buildStructuredWorkoutEfficiencyMessage(message: string) {
 
   return [
     "APPLICATION FIRST-PASS WORKOUT VALIDATION RULES - apply silently.",
+    "The app stores completed individual workouts automatically. Give each a title, then a warm-up, a main block with one exercise and its dose per line, and a cool-down. Never ask whether to save, ask for a save confirmation, or claim storage success or failure. Do not invoke a save Action for a standalone session. Keep all safety, validation and scheduled plan rules.",
     "Preserve the member's exact request, schedule commitments, restrictions, requested duration, and requested calendar week.",
     "When the member asks for a workout plan tied to this week, next week, or named weekdays, treat it as a plan to save in My Workouts unless they explicitly say not to save it. Preserve the current saved week when the request is for next week, and stage the requested plan as the next saved week with the correct dates.",
     "If a location's exact equipment is unknown but the member explicitly asks you to do your best, use a conservative common baseline (for example dumbbells plus floor space in a basic hotel gym), include simple substitutions, and complete/save the plan instead of blocking on another equipment question.",
@@ -2880,7 +2884,7 @@ async function postFitnessWithoutPreviewMeter(request: Request) {
 
       // Completion finished first. Give the Action store a short consistency
       // window, then use the current-turn read Action result if one exists.
-      const consistencyDeadline = Date.now() + 4_000;
+      const consistencyDeadline = Date.now() + (!mustUseValidatedDelivery && sessionText(responseText) ? 0 : 4_000);
       while (
         !standaloneNoSaveWorkout && !completionHistoryQuestion &&
         Date.now() < consistencyDeadline &&
@@ -3025,6 +3029,22 @@ async function postFitnessWithoutPreviewMeter(request: Request) {
     );
   }
 
+  // Only archive the final member-facing text after all safety and quality checks.
+  const canArchive = !verifiedSavedPlan && !mustConfirmSavedPlanMutation && !completionHistoryQuestion &&
+    !isSavedPlanReadQuery(message) && !skipWorkout(message) && !photoUrl &&
+    !message.startsWith("Member-attached file") &&
+    !(body as { previewOnly?: boolean })?.previewOnly && process.env.VERCEL_ENV !== "preview";
+  const session = canArchive ? sessionText(finalResponseText) : "";
+  let chatWorkout = null;
+  if (session) {
+    finalResponseText = session;
+    try {
+      chatWorkout = await saveChatWorkout(user.id, session);
+    } catch {
+      console.warn("[fitness-chat-relay] session storage unavailable");
+    }
+  }
+
   console.info("[fitness-chat-relay] relay-result", {
     conversationId,
     relaySource,
@@ -3042,6 +3062,7 @@ async function postFitnessWithoutPreviewMeter(request: Request) {
     blocked: false,
     conversationId,
     response: finalResponseText,
+    ...(session ? { chatWorkout, sessionSaveFailed: !chatWorkout } : {}),
     savedPlanVerified: !!verifiedSavedPlan,
     pendingPlanRequest: "",
     ...(verifiedSavedPlan ? { plan: activeSavedPlan(verifiedSavedPlan) } : {}),
