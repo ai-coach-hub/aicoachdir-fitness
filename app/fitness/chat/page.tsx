@@ -8,6 +8,7 @@ import ChatAttachmentPicker, { type TextAttachment, type PhotoAttachment } from 
 import ChatPhotoAttachment from "@/components/ChatPhotoAttachment";
 import { withSingleNetworkRetry, withTransientAuthRetry } from "@/lib/clientFetchRetry";
 
+import { individualWorkout, showWeight } from "@/lib/individualWorkout";
 import { directSave, sessionText, sessionsFromChat, skipWorkout } from "@/lib/fitnessChatSessions";
 type SavedSession = { id:string; text:string; savedAt:string };
 type Message = { role: "user" | "assistant"; text: string };
@@ -92,7 +93,7 @@ function workoutMap(plan: JsonRecord | null) {
   return workouts || {};
 }
 
-type WorkoutScope = "current" | "next";
+type WorkoutScope = "current" | "next" | "individual";
 
 type TrackerSet = {
   weight: string;
@@ -114,6 +115,7 @@ type TrackerExercise = {
   trackingType: string | null;
   skipped: boolean;
   prescription: string;
+  cue?: string;
   fields: TrackerFields;
   sets: TrackerSet[];
 };
@@ -237,7 +239,7 @@ function exerciseDetail(value: unknown) {
   return parts.join(" · ");
 }
 
-function trackerFieldVisibility(exercise: JsonRecord | null): TrackerFields {
+function trackerFieldVisibility(exercise: JsonRecord | null, workout: JsonRecord = {}): TrackerFields {
   if (!exercise) {
     return { weight: true, reps: true, time: false, distance: false };
   }
@@ -272,11 +274,7 @@ function trackerFieldVisibility(exercise: JsonRecord | null): TrackerFields {
       (typeof repsValue === "string" && !!repsValue.trim()) ||
       /rep|set|strength|resistance|weight|load|bodyweight/.test(trackingType));
 
-  const weightRelevant =
-    repsRelevant ||
-    /weight|load|strength|resistance/.test(trackingType) ||
-    exercise.weight != null ||
-    exercise.load != null;
+  const weightRelevant = showWeight(exercise, workout);
 
   if (distanceRelevant) {
     return {
@@ -295,7 +293,7 @@ function trackerFieldVisibility(exercise: JsonRecord | null): TrackerFields {
     return { weight: weightRelevant, reps: true, time: false, distance: false };
   }
 
-  return { weight: true, reps: true, time: false, distance: false };
+  return { weight: weightRelevant, reps: true, time: false, distance: false };
 }
 
 function prescribedSetCount(exercise: JsonRecord | null) {
@@ -326,8 +324,9 @@ function buildTrackerExercises(workout: JsonRecord): TrackerExercise[] {
       trackingType:
         typeof exercise?.trackingType === "string" ? exercise.trackingType : null,
       skipped: false,
-      prescription: exerciseDetail(value),
-      fields: trackerFieldVisibility(exercise),
+      prescription: typeof exercise?.prescription === "string" ? exercise.prescription : exerciseDetail(value),
+      cue: typeof exercise?.cue === "string" ? exercise.cue : undefined,
+      fields: trackerFieldVisibility(exercise ?? {name}, workout),
       sets: Array.from({ length: count }, () => emptyTrackerSet()),
     }];
   });
@@ -601,7 +600,7 @@ export default function FitnessChatPage() {
   ) {
     if (completionBusyKey) return;
     const workoutId = String(row.workoutId || "");
-    const flexible = scope === "current" && plan?.scheduleMode === "flexible_sequence";
+    const flexible = scope === "individual" || (scope === "current" && plan?.scheduleMode === "flexible_sequence");
     const scheduledDate = flexible ? dateKeyForPlan(plan) : String(row.date || "");
     if (!workout || !workoutId || !scheduledDate) return;
 
@@ -1213,19 +1212,246 @@ export default function FitnessChatPage() {
           </div>
 
           {sessionError ? <p role="alert" className="member-error">{sessionError}</p> : null}
+          {completionNotice ? <p role="status">{completionNotice}</p> : null}
           {sessions.length > 0 && (
             <section aria-label="Individual workouts">
               <h3>Individual workouts</h3>
-              {sessions.map(item => (
-                <details key={item.id} className="workout-card" style={{marginBottom:12,overflowWrap:"anywhere"}}>
-                  <summary style={{cursor:"pointer"}}>
-                    {new Date(item.savedAt).toLocaleDateString()} · {item.text.split("\n")[0].slice(0,70)}
-                  </summary>
-                  <div style={{whiteSpace:"pre-wrap",lineHeight:1.6,marginTop:12}}>{cleanCoachText(item.text)}</div>
-                </details>
-              ))}
+              <div className="workout-card-grid">
+                {sessions.map(item => {
+                  const workout = individualWorkout(item.text);
+                  const id = "individual-" + item.id;
+                  const expanded = expandedWorkoutKey === id;
+                  return (
+                    <article className={expanded ? "workout-card expanded" : "workout-card"} key={id} style={{overflowWrap:"anywhere"}}>
+                      <div className="workout-card-topline">
+                        <span>Saved {new Date(item.savedAt).toLocaleDateString()}</span>
+                        {workout.durationMinutes ? <strong>{workout.durationMinutes} min</strong> : null}
+                      </div>
+                      <h3>{workout.title}</h3>
+                      {expanded && (
+                        <div className="workout-detail-list">
+                          {workout.exercises.map((ex,i) => (
+                            <div key={i} className="workout-detail-row">
+                              <strong>{ex.name}</strong>
+                              <span>{ex.prescription}</span>
+                              {ex.cue && <span>{ex.cue}</span>}
+                            </div>
+                          ))}
+                          {workout.notes && <p style={{whiteSpace:"pre-wrap"}}>{workout.notes}</p>}
+                        </div>
+                      )}
+                      <div className="workout-card-actions">
+                        <button type="button" className="secondary-button" aria-expanded={expanded}
+                          onClick={() => setExpandedWorkoutKey(expanded ? null : id)}>
+                          {expanded ? "Hide details" : "View details"}
+                        </button>
+                        <button type="button" className="primary-button" disabled={!!completionBusyKey}
+                          onClick={() => openWorkoutTracker("individual", {workoutId:id, day:"Workout"}, workout)}>
+                          Open workout
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
             </section>
           )}
+              {activeWorkoutTracker ? (
+                <section id="active-workout-tracker" tabIndex={-1} className="workout-tracker-panel" aria-label="Workout tracker">
+                  <div className="workout-tracker-heading">
+                    <div>
+                      <p className="eyebrow compact-eyebrow">
+                        {activeWorkoutTracker.scope === "individual" ? "INDIVIDUAL WORKOUT" : activeWorkoutTracker.completionMode === "flexible" ? "FLEXIBLE WORKOUT" : activeWorkoutTracker.scope === "next" ? "NEXT SAVED WEEK" : "CURRENT SAVED WEEK"}
+                      </p>
+                      <h3>{workoutTitle(activeWorkoutTracker.workout, activeWorkoutTracker.workoutId)}</h3>
+                      <p>
+                        {activeWorkoutTracker.day} · {formatDate(activeWorkoutTracker.scheduledDate)}
+                        {typeof activeWorkoutTracker.workout.durationMinutes === "number"
+                          ? ` · ${activeWorkoutTracker.workout.durationMinutes} min`
+                          : ""}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      onClick={() => setActiveWorkoutTracker(null)}
+                    >
+                      Close
+                    </button>
+                  </div>
+
+                  {activeWorkoutTracker.scope === "individual" && !!activeWorkoutTracker.workout.notes && (
+                    <p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{String(activeWorkoutTracker.workout.notes)}</p>
+                  )}
+                  {trackerExercises.length ? (
+                    <div className="workout-tracker-exercises">
+                      {trackerExercises.map((exercise, exerciseIndex) => (
+                        <article
+                          key={exercise.id || exerciseIndex}
+                          className={exercise.skipped ? "tracker-exercise skipped" : "tracker-exercise"}
+                        >
+                          <div className="tracker-exercise-heading">
+                            <div>
+                              <h4>{exercise.name}</h4>
+                              {exercise.prescription ? <p>{exercise.prescription}</p> : null}
+                              {exercise.cue && <p style={{lineHeight:1.5}}>{exercise.cue}</p>}
+                            </div>
+                            <label className="tracker-skip">
+                              <input
+                                type="checkbox"
+                                checked={exercise.skipped}
+                                onChange={() => toggleTrackerExercise(exerciseIndex)}
+                              />
+                              <span>Skip exercise</span>
+                            </label>
+                          </div>
+
+                          {!exercise.skipped ? (
+                            <>
+                              <div className="tracker-set-list">
+                                {exercise.sets.map((set, setIndex) => (
+                                  <div
+                                    key={setIndex}
+                                    className={`tracker-set-row tracker-fields-${
+                                      Object.values(exercise.fields).filter(Boolean).length
+                                    }`}
+                                  >
+                                    <strong>Set {setIndex + 1}</strong>
+                                    {exercise.fields.weight ? (
+                                      <input
+                                        value={set.weight}
+                                        onChange={(event) =>
+                                          updateTrackerSet(exerciseIndex, setIndex, "weight", event.target.value)
+                                        }
+                                        placeholder="Weight"
+                                        inputMode="decimal"
+                                        aria-label={`${exercise.name} set ${setIndex + 1} weight`}
+                                      />
+                                    ) : null}
+                                    {exercise.fields.reps ? (
+                                      <input
+                                        value={set.reps}
+                                        onChange={(event) =>
+                                          updateTrackerSet(exerciseIndex, setIndex, "reps", event.target.value)
+                                        }
+                                        placeholder="Reps"
+                                        inputMode="numeric"
+                                        aria-label={`${exercise.name} set ${setIndex + 1} reps`}
+                                      />
+                                    ) : null}
+                                    {exercise.fields.time ? (
+                                      <input
+                                        value={set.time}
+                                        onChange={(event) =>
+                                          updateTrackerSet(exerciseIndex, setIndex, "time", event.target.value)
+                                        }
+                                        placeholder="Time"
+                                        aria-label={`${exercise.name} set ${setIndex + 1} time`}
+                                      />
+                                    ) : null}
+                                    {exercise.fields.distance ? (
+                                      <input
+                                        value={set.distance}
+                                        onChange={(event) =>
+                                          updateTrackerSet(exerciseIndex, setIndex, "distance", event.target.value)
+                                        }
+                                        placeholder="Distance"
+                                        aria-label={`${exercise.name} set ${setIndex + 1} distance`}
+                                      />
+                                    ) : null}
+                                    {exercise.sets.length > 1 ? (
+                                      <button
+                                        type="button"
+                                        className="tracker-remove-set"
+                                        onClick={() => removeTrackerSet(exerciseIndex, setIndex)}
+                                        aria-label={`Remove ${exercise.name} set ${setIndex + 1}`}
+                                      >
+                                        Remove
+                                      </button>
+                                    ) : null}
+                                  </div>
+                                ))}
+                              </div>
+                              {exercise.sets.length < 20 ? (
+                                <button
+                                  type="button"
+                                  className="text-button tracker-add-set"
+                                  onClick={() => addTrackerSet(exerciseIndex)}
+                                >
+                                  + Add set
+                                </button>
+                              ) : null}
+                            </>
+                          ) : null}
+                        </article>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="muted-copy">
+                      This saved workout does not include individual exercises to track.
+                    </p>
+                  )}
+
+                  {activeWorkoutTracker.completionMode === "flexible" ? (
+                    <label className="tracker-notes">
+                      <span>Workout date</span>
+                      <input type="date" value={activeWorkoutTracker.scheduledDate} max={todayKey}
+                        disabled={!!completionBusyKey}
+                        onChange={(event) => setActiveWorkoutTracker((current) => current ? { ...current, scheduledDate: event.target.value } : null)} />
+                      <small>Choose the date you completed this workout.</small>
+                    </label>
+                  ) : null}
+                  <label className="tracker-notes">
+                    <span>Minutes completed (optional)</span>
+                    <input type="number" min="1" max="1440" step="0.5" value={trackerDuration}
+                      disabled={!!completionBusyKey}
+                      onChange={(event) => setTrackerDuration(event.target.value)}
+                      placeholder="Enter actual minutes, not the planned duration" />
+                  </label>
+
+                  <label className="tracker-notes">
+                    <span>Workout notes</span>
+                    <textarea
+                      value={trackerNotes}
+                      onChange={(event) => setTrackerNotes(event.target.value)}
+                      rows={3}
+                      maxLength={280}
+                      placeholder="Optional notes about the workout..."
+                    />
+                  </label>
+
+                  {completionError ? <p className="member-error">{completionError}</p> : null}
+
+                  <div className="workout-tracker-actions">
+                    <button
+                      type="button"
+                      className="primary-button"
+                      disabled={
+                        !!completionBusyKey || !activeWorkoutTracker.scheduledDate ||
+                        (!!todayKey && activeWorkoutTracker.scheduledDate > todayKey)
+                      }
+                      onClick={() => void completeTrackedWorkout()}
+                    >
+                      {todayKey && activeWorkoutTracker.scheduledDate > todayKey
+                        ? "Scheduled for later"
+                        : completionBusyKey === completionKey(
+                            activeWorkoutTracker.workoutId,
+                            activeWorkoutTracker.scheduledDate,
+                          )
+                          ? "Saving..."
+                          : "Complete workout and save"}
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      onClick={() => setActiveWorkoutTracker(null)}
+                    >
+                      Close workout
+                    </button>
+                  </div>
+                </section>
+              ) : null}
+
           {planLoading && !plan ? <div className="workout-empty">Loading your workouts...</div> : null}
           {planError ? <div className="workout-empty member-error">{planError}{plan ? " Showing the last loaded plan." : ""}</div> : null}
           {!planLoading && !planError && !plan && !sessions.length ? (
@@ -1243,7 +1469,7 @@ export default function FitnessChatPage() {
                 <div><span>{scheduledSessions.length ? "This week's progress" : "Workout history"}</span><div className="workout-history-summary"><strong>{scheduledSessions.length ? `${weekCompletedCount} of ${scheduledSessions.length} complete` : `${completedCount} completed`}</strong><a href="#workout-history" className="text-button">View history</a></div></div>
               </div>
 
-              {completionNotice ? <p role="status">{completionNotice}</p> : null}
+
               {nextScheduledSession && asRecord(currentWorkouts[nextScheduledSession.id]) ? (
                 <div className="member-next-session" role="region" aria-label="Next scheduled workout">
                   <div>
@@ -1376,198 +1602,6 @@ export default function FitnessChatPage() {
                         </article>
                       );
                     })}
-                  </div>
-                </section>
-              ) : null}
-
-              {activeWorkoutTracker ? (
-                <section id="active-workout-tracker" tabIndex={-1} className="workout-tracker-panel" aria-label="Workout tracker">
-                  <div className="workout-tracker-heading">
-                    <div>
-                      <p className="eyebrow compact-eyebrow">
-                        {activeWorkoutTracker.completionMode === "flexible" ? "FLEXIBLE WORKOUT" : activeWorkoutTracker.scope === "next" ? "NEXT SAVED WEEK" : "CURRENT SAVED WEEK"}
-                      </p>
-                      <h3>{workoutTitle(activeWorkoutTracker.workout, activeWorkoutTracker.workoutId)}</h3>
-                      <p>
-                        {activeWorkoutTracker.day} · {formatDate(activeWorkoutTracker.scheduledDate)}
-                        {typeof activeWorkoutTracker.workout.durationMinutes === "number"
-                          ? ` · ${activeWorkoutTracker.workout.durationMinutes} min`
-                          : ""}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      className="secondary-button"
-                      onClick={() => setActiveWorkoutTracker(null)}
-                    >
-                      Close
-                    </button>
-                  </div>
-
-                  {trackerExercises.length ? (
-                    <div className="workout-tracker-exercises">
-                      {trackerExercises.map((exercise, exerciseIndex) => (
-                        <article
-                          key={exercise.id || exerciseIndex}
-                          className={exercise.skipped ? "tracker-exercise skipped" : "tracker-exercise"}
-                        >
-                          <div className="tracker-exercise-heading">
-                            <div>
-                              <h4>{exercise.name}</h4>
-                              {exercise.prescription ? <p>{exercise.prescription}</p> : null}
-                            </div>
-                            <label className="tracker-skip">
-                              <input
-                                type="checkbox"
-                                checked={exercise.skipped}
-                                onChange={() => toggleTrackerExercise(exerciseIndex)}
-                              />
-                              <span>Skip exercise</span>
-                            </label>
-                          </div>
-
-                          {!exercise.skipped ? (
-                            <>
-                              <div className="tracker-set-list">
-                                {exercise.sets.map((set, setIndex) => (
-                                  <div
-                                    key={setIndex}
-                                    className={`tracker-set-row tracker-fields-${
-                                      Object.values(exercise.fields).filter(Boolean).length
-                                    }`}
-                                  >
-                                    <strong>Set {setIndex + 1}</strong>
-                                    {exercise.fields.weight ? (
-                                      <input
-                                        value={set.weight}
-                                        onChange={(event) =>
-                                          updateTrackerSet(exerciseIndex, setIndex, "weight", event.target.value)
-                                        }
-                                        placeholder="Weight"
-                                        inputMode="decimal"
-                                        aria-label={`${exercise.name} set ${setIndex + 1} weight`}
-                                      />
-                                    ) : null}
-                                    {exercise.fields.reps ? (
-                                      <input
-                                        value={set.reps}
-                                        onChange={(event) =>
-                                          updateTrackerSet(exerciseIndex, setIndex, "reps", event.target.value)
-                                        }
-                                        placeholder="Reps"
-                                        inputMode="numeric"
-                                        aria-label={`${exercise.name} set ${setIndex + 1} reps`}
-                                      />
-                                    ) : null}
-                                    {exercise.fields.time ? (
-                                      <input
-                                        value={set.time}
-                                        onChange={(event) =>
-                                          updateTrackerSet(exerciseIndex, setIndex, "time", event.target.value)
-                                        }
-                                        placeholder="Time"
-                                        aria-label={`${exercise.name} set ${setIndex + 1} time`}
-                                      />
-                                    ) : null}
-                                    {exercise.fields.distance ? (
-                                      <input
-                                        value={set.distance}
-                                        onChange={(event) =>
-                                          updateTrackerSet(exerciseIndex, setIndex, "distance", event.target.value)
-                                        }
-                                        placeholder="Distance"
-                                        aria-label={`${exercise.name} set ${setIndex + 1} distance`}
-                                      />
-                                    ) : null}
-                                    {exercise.sets.length > 1 ? (
-                                      <button
-                                        type="button"
-                                        className="tracker-remove-set"
-                                        onClick={() => removeTrackerSet(exerciseIndex, setIndex)}
-                                        aria-label={`Remove ${exercise.name} set ${setIndex + 1}`}
-                                      >
-                                        Remove
-                                      </button>
-                                    ) : null}
-                                  </div>
-                                ))}
-                              </div>
-                              {exercise.sets.length < 20 ? (
-                                <button
-                                  type="button"
-                                  className="text-button tracker-add-set"
-                                  onClick={() => addTrackerSet(exerciseIndex)}
-                                >
-                                  + Add set
-                                </button>
-                              ) : null}
-                            </>
-                          ) : null}
-                        </article>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="muted-copy">
-                      This saved workout does not include individual exercises to track.
-                    </p>
-                  )}
-
-                  {activeWorkoutTracker.completionMode === "flexible" ? (
-                    <label className="tracker-notes">
-                      <span>Workout date</span>
-                      <input type="date" value={activeWorkoutTracker.scheduledDate} max={todayKey}
-                        disabled={!!completionBusyKey}
-                        onChange={(event) => setActiveWorkoutTracker((current) => current ? { ...current, scheduledDate: event.target.value } : null)} />
-                      <small>This records the session date without assigning your flexible plan to weekdays.</small>
-                    </label>
-                  ) : null}
-                  <label className="tracker-notes">
-                    <span>Minutes completed (optional)</span>
-                    <input type="number" min="1" max="1440" step="0.5" value={trackerDuration}
-                      disabled={!!completionBusyKey}
-                      onChange={(event) => setTrackerDuration(event.target.value)}
-                      placeholder="Enter actual minutes, not the planned duration" />
-                  </label>
-
-                  <label className="tracker-notes">
-                    <span>Workout notes</span>
-                    <textarea
-                      value={trackerNotes}
-                      onChange={(event) => setTrackerNotes(event.target.value)}
-                      rows={3}
-                      maxLength={280}
-                      placeholder="Optional notes about the workout..."
-                    />
-                  </label>
-
-                  {completionError ? <p className="member-error">{completionError}</p> : null}
-
-                  <div className="workout-tracker-actions">
-                    <button
-                      type="button"
-                      className="primary-button"
-                      disabled={
-                        !!completionBusyKey || !activeWorkoutTracker.scheduledDate ||
-                        (!!todayKey && activeWorkoutTracker.scheduledDate > todayKey)
-                      }
-                      onClick={() => void completeTrackedWorkout()}
-                    >
-                      {todayKey && activeWorkoutTracker.scheduledDate > todayKey
-                        ? "Scheduled for later"
-                        : completionBusyKey === completionKey(
-                            activeWorkoutTracker.workoutId,
-                            activeWorkoutTracker.scheduledDate,
-                          )
-                          ? "Saving..."
-                          : "Complete workout and save"}
-                    </button>
-                    <button
-                      type="button"
-                      className="secondary-button"
-                      onClick={() => setActiveWorkoutTracker(null)}
-                    >
-                      Close workout
-                    </button>
                   </div>
                 </section>
               ) : null}
