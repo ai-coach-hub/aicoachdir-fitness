@@ -1,3 +1,4 @@
+import {fitnessHistoryProof} from "@/lib/fitnessHistoryProof";
 import { currentUser } from "@clerk/nextjs/server";
 import { canonicalMemberEmail } from "@/lib/memberIdentity";
 import { memberHasFitnessAccess, membershipDb } from "@/lib/fitnessMembershipDb";
@@ -331,7 +332,7 @@ export async function GET() {
         return bTime - aTime;
       })
       .filter(t=>!prefs.get(t.id)?.removed)
-      .map(t=>({...t,archived:!!prefs.get(t.id)?.archived,title:prefs.get(t.id)?.custom_title||t.title}));
+      .map(t=>({...t,proof:fitnessHistoryProof(user.id,t.id),archived:!!prefs.get(t.id)?.archived,title:prefs.get(t.id)?.custom_title||t.title}));
 
     console.info("[fitness-chat-history] read-result", {
       identifiersResolved: historyIdentifiers.length,
