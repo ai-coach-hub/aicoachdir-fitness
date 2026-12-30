@@ -761,7 +761,8 @@ async function saveMemberWorkoutHistory(
   email: string,
   studioToken: string,
   entries: Record<string, unknown>[],
-  expectedEntries?: unknown[],
+  expectedEntries: unknown[],
+  memoryId: string,
 ) {
   const headers = {
     Authorization: `Bearer ${studioToken}`,
@@ -769,24 +770,6 @@ async function saveMemberWorkoutHistory(
     Accept: "application/json",
   };
 
-  const definitionsResponse = await fetch(
-    `${PICKAXE_STUDIO_BASE_URL}/studio/memory/list?skip=0&take=100`,
-    { headers, cache: "no-store", signal: AbortSignal.timeout(15_000) },
-  );
-  if (!definitionsResponse.ok) return false;
-
-  const definitions = memoryPayloadItems(await definitionsResponse.json());
-  const historyNames = new Set(
-    [
-      "fitness workout history v1",
-      "fitness-workout-history-v1",
-      "fitness_workout_history_v1",
-      "fitness workout history for ai coach",
-      "fitness workout history (for ai coach)",
-    ].map(normalizeMemoryName),
-  );
-  const definition = definitions.find((item) => historyNames.has(memoryDefinitionName(item)));
-  const memoryId = memoryDefinitionId(definition);
   if (!memoryId) return false;
 
   const readUrl =
@@ -2097,13 +2080,12 @@ async function readMemberWorkoutData(
     definitions.find((item) => historyNames.has(memoryDefinitionName(item))),
   );
 
-  let plan: Record<string, unknown> | null = null;
-  let historyEntries: unknown[] = [];
   if (options.requireHistory && !historyMemoryId) throw new Error("history-memory-not-configured");
 
   if (!planMemoryId && options.includeHistory === false) throw new Error("plan-memory-not-configured");
 
-  if (planMemoryId) {
+  async function readPlan() {
+    if (!planMemoryId) return null;
     const planResponse = await fetch(
       `${PICKAXE_STUDIO_BASE_URL}/studio/memory/user/${encodeURIComponent(email)}?memoryId=${encodeURIComponent(planMemoryId)}&skip=0&take=100`,
       { headers, cache: "no-store", signal: readSignal() },
@@ -2111,11 +2093,13 @@ async function readMemberWorkoutData(
     if (!planResponse.ok && planResponse.status !== 404) throw new Error("plan-memory-read-failed");
     if (planResponse.ok) {
       const values = collectMemoryValues(await planResponse.json());
-      plan = extractFormalPlanFromValues(values);
+      return extractFormalPlanFromValues(values);
     }
+    return null;
   }
 
-  if (historyMemoryId && options.includeHistory !== false) {
+  async function readHistory() {
+    if (!historyMemoryId || options.includeHistory === false) return [];
     const historyResponse = await fetch(
       `${PICKAXE_STUDIO_BASE_URL}/studio/memory/user/${encodeURIComponent(email)}?memoryId=${encodeURIComponent(historyMemoryId)}&skip=0&take=100`,
       { headers, cache: "no-store", signal: readSignal() },
@@ -2124,13 +2108,15 @@ async function readMemberWorkoutData(
       const payload: unknown = await historyResponse.json();
       const snapshot = newestCompletionSnapshot(payload);
       if (snapshot === null && options.requireHistory) throw new Error("history-invalid-response");
-      historyEntries = snapshot || [];
+      return snapshot || [];
     } else if (historyResponse.status !== 404 && options.requireHistory) {
       throw new Error("history-read-failed");
     }
+    return [];
   }
 
-  return { plan, historyEntries };
+  const [plan, historyEntries] = await Promise.all([readPlan(), readHistory()]);
+  return { plan, historyEntries, historyMemoryId };
 }
 
 export async function GET() {
@@ -2378,14 +2364,18 @@ async function postFitnessWithoutPreviewMeter(request: Request) {
     }
 
     try {
-      let data = await readMemberWorkoutData(memberEmail, studioToken, { requireHistory: true });
-      // Resolve the member's stored session, never a client-supplied workout definition.
-      // Use a temporary flexible plan only for this completion. No calendar write.
-      if (isFlexibleCompletion && /^individual-[a-f0-9]{64}$/.test(workoutId)) {
-        const sql = membershipDb();
-        const [session] = await sql`
-          SELECT workout_text FROM public.fitness_chat_workouts
-          WHERE member_id = ${user.id} AND fingerprint = ${workoutId.slice("individual-".length)}`;
+      const standalone = isFlexibleCompletion && /^individual-[a-f0-9]{64}$/.test(workoutId);
+      const sessionLookup = standalone ? membershipDb()`
+        SELECT workout_text FROM public.fitness_chat_workouts
+        WHERE member_id = ${user.id} AND fingerprint = ${workoutId.slice("individual-".length)}` : null;
+      const [snapshot, sessions] = await Promise.all([
+        readMemberWorkoutData(memberEmail, studioToken, { requireHistory: true }),
+        sessionLookup,
+      ]);
+      let data = snapshot;
+      // The member's stored session is only used for this completion. No calendar write.
+      if (standalone) {
+        const session = sessions?.[0];
         if (!session?.workout_text) {
           return Response.json({ ok:false, error:"Individual workout not found." }, {status:404});
         }
@@ -2428,6 +2418,7 @@ async function postFitnessWithoutPreviewMeter(request: Request) {
           ok: true,
           completedAt: String(existingCompletion.completedAt),
           alreadySynced: true,
+          historyEntries: data.historyEntries,
         });
       }
 
@@ -2536,11 +2527,14 @@ async function postFitnessWithoutPreviewMeter(request: Request) {
             ),
         );
 
+      // Return exactly the snapshot verified by the write, without another member-hub GET.
+      const historyEntries = [entry, ...previousEntries].slice(0, 15);
       const saved = await saveMemberWorkoutHistory(
         memberEmail,
         studioToken,
-        [entry, ...previousEntries],
+        historyEntries,
         data.historyEntries,
+        data.historyMemoryId,
       );
       if (!saved) {
         return Response.json(
@@ -2549,7 +2543,7 @@ async function postFitnessWithoutPreviewMeter(request: Request) {
         );
       }
 
-      return Response.json({ ok: true, completedAt });
+      return Response.json({ ok: true, completedAt, historyEntries });
     } catch (error) {
       console.error("[fitness-member-hub] completion-save-failed", {
         message: error instanceof Error ? error.message : String(error),
