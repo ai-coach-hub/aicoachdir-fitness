@@ -15,3 +15,21 @@
   }
   body form:has(textarea[data-coach-message]) button[type=submit]:disabled{opacity:.6}
 }
+
+@media (max-width: 900px), (pointer: coarse) {
+  .member-chat-form > div {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+  .member-chat-form button[type="submit"],
+  .member-chat-form input[type="file"] + button {
+    flex: none;
+    white-space: nowrap;
+    min-height: 46px;
+  }
+  .member-chat-form > div > .text-button {
+    flex-basis: 100%;
+    text-align: left;
+  }
+  .member-chat-form .member-status { min-width: 0; overflow-wrap: anywhere; }
+}
