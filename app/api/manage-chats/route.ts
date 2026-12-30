@@ -1,3 +1,4 @@
+import {ownsFitnessThread} from "@/lib/fitnessHistoryProof";
 import {currentUser} from "@clerk/nextjs/server";
 import {lifeTester} from "@/lib/lifeCoachAccess";
 import {lifeChatDatabase} from "@/lib/lifeCoachStore";
@@ -28,10 +29,12 @@ export async function PATCH(request:Request) {
     (action==="delete"&&confirmed!==true)||
     (action==="rename"&&(typeof title!=="string"||!title.trim()||title.length>100)))return reply({ok:false},400);
   if(coach==="fitness"){
+    if(!ownsFitnessThread(owner,id,body.proof)){
     const response=await fitnessHistory();
     if(!response.ok||!(await response.json()).threads.some((t:{id:string})=>t.id===id))return reply({ok:false},404);
-  }else{
-    if(coach==="career"&&!uuid(id))return reply({ok:false},400);
+    }
+  }else if(coach==="career"&&!uuid(id))return reply({ok:false},400);
+  else if(action!=="delete"){
     const owned=coach==="life"?await sql`SELECT 1 FROM life_chat_threads WHERE member_id=${owner} AND id=${id}`:
       await sql`SELECT 1 FROM career_chat_turns WHERE member_id=${owner} AND thread_id=${id}::uuid LIMIT 1`;
     if(!owned.length)return reply({ok:false},404);
