@@ -7,7 +7,9 @@ import SiteHeader from "@/components/SiteHeader";
 import styles from "./home.module.css";
 
 const homepageTitle = "AI Coach Directory | Fitness, Budgeting, Life & Career";
-const homepageDescription =
+const homepageDescription = trialsEnabled()
+  ? "Plan workouts, track spending, build habits and practice interviews. New members get 7 days free with 30 messages across four AI coaches. No credit card required."
+  :
   "Explore AI coaches for workouts, monthly budgets, personal goals and interview practice. Compare membership options and see what to ask each coach.";
 
 // Canonical and social URLs resolve against metadataBase in app/layout.tsx.
@@ -126,7 +128,7 @@ export default function HomePage() {
               alt="AI Coaching for Fitness"
               width={1536}
               height={1024}
-              loading="eager"
+              loading="lazy"
               sizes="(max-width: 900px) calc(100vw - 24px), 560px"
               className="live-coach-image"
             />
@@ -154,7 +156,7 @@ export default function HomePage() {
               alt="AI Coaching for Budgeting"
               width={1536}
               height={1024}
-              loading="eager"
+              loading="lazy"
               sizes="(max-width: 900px) calc(100vw - 24px), 560px"
               className="live-coach-image"
             />
@@ -175,7 +177,7 @@ export default function HomePage() {
           </div>
         </article>
         {showCareer && <article className="live-coach-card">
-          <div className="live-coach-image-wrap"><Image src="/images/ai-coaching-for-career.jpg" alt="Career coaching" width={1536} height={1024} className="live-coach-image"/></div>
+          <div className="live-coach-image-wrap"><Image src="/images/ai-coaching-for-career.jpg" alt="Career coaching" width={1536} height={1024} sizes="(max-width: 900px) calc(100vw - 24px), 560px" className="live-coach-image"/></div>
           <div className="live-coach-copy"><p className="eyebrow">AI COACHING FOR CAREER</p><h2><Link href="/ai-career-coach" className={styles.coachInfoLink}>Get ready for your next interview.</Link></h2><p>Practice questions, refine your resume and save your career goals.</p><div className="cta-row"><Link href="/career" className="primary-button">Start Career Coach</Link></div></div>
         </article>}
         {lifeVisible && (

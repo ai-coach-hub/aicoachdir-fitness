@@ -1,3 +1,6 @@
+import { guides } from "@/lib/publicGuides";
+import { trialsEnabled } from "@/lib/coachTrial";
+import { SITE_ORIGIN } from "@/lib/siteUrl";
 import Image from "next/image";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
@@ -10,8 +13,14 @@ export type CoachInfo = {
 };
 
 export default function CoachLanding({ info }: { info: CoachInfo }) {
+  const trial = trialsEnabled();
   return <main className="site-shell">
     <SiteHeader />
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+      "@context": "https://schema.org", "@type": "WebPage", name: info.title,
+      description: info.description, url: SITE_ORIGIN + "/" + info.slug,
+      image: SITE_ORIGIN + info.image
+    }).replace(/</g, "\\u003c") }} />
     <section className={styles.hero}>
       <div>
         <p className="eyebrow">{info.label}</p>
@@ -34,8 +43,12 @@ export default function CoachLanding({ info }: { info: CoachInfo }) {
       <h2>What can I ask my coach?</h2>
       <p>{info.example}</p>
       <h2>How do I get started?</h2>
-      <p>AI Coach Directory offers one membership for available coaches. Review current plans and membership terms on our website before subscribing.</p>
-      <div className="cta-row"><Link href="/fitness/signup" className="primary-button">Get Started</Link><Link href="/" className="secondary-button">Explore Membership</Link></div>
+      <p>{trial ? "New members can try all four coaches free for 7 days with 30 shared messages and no credit card." : "AI Coach Directory offers one membership for available coaches."} Review current plans and membership terms on our website before subscribing.</p>
+      <div className="cta-row"><Link href={trial ? "/trial" : "/fitness/signup"} className="primary-button">{trial ? "Start my free week" : "Get Started"}</Link><Link href="/" className="secondary-button">Explore Membership</Link></div>
+      <nav aria-label="Related guides" className="footer-links">
+        {guides.filter(g => g.coach === info.slug).map(g =>
+          <Link key={g.slug} prefetch={false} href={"/guides/" + g.slug}>{g.title}</Link>)}
+      </nav>
     </section>
     <footer className="site-footer">
       <div className="footer-links"><Link href="/">Home</Link><Link href="/ai-fitness-coach">Fitness Coach</Link><Link href="/ai-budgeting-coach">Budgeting Coach</Link><Link href="/ai-life-coach">Life Coach</Link><Link href="/ai-career-coach">Career Coach</Link><Link href="/terms">Terms &amp; Conditions</Link></div>
