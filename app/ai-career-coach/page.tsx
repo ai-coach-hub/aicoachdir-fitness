@@ -1,3 +1,4 @@
+import { trialsEnabled } from "@/lib/coachTrial";
 import { careerLive } from "@/lib/careerCoachAccess";
 import type { Metadata } from "next";
 import CoachLanding, { type CoachInfo } from "@/components/CoachLanding";
@@ -36,12 +37,14 @@ const info: CoachInfo = {
     "Choose a moment when your decision changed the outcome. Describe the situation and your responsibility briefly, then explain what you did and what changed. For example, “When two shifts missed handoffs, I introduced a shared checklist. Both teams used it to flag unfinished orders before leaving.” Use details you can verify from your own experience."
   ]
 };
+const searchTitle = trialsEnabled() ? "AI Career Coach | 7-Day Free Trial" : info.title;
+const summary = trialsEnabled() ? "Practice interviews, improve résumé bullets and organize your career goals. New members get 7 days free with 30 shared messages. No card required." : info.description;
 export const metadata: Metadata = {
-  title: info.title + " | AI Coach Directory",
-  description: info.description,
+  title: searchTitle + " | AI Coach Directory",
+  description: summary,
   alternates: { canonical: "/" + info.slug },
-  openGraph: { type: "website", title: info.title, description: info.description, url: "/" + info.slug, images: [{ url: info.image, width: 1536, height: 1024 }] },
-  twitter: { card: "summary_large_image", title: info.title, description: info.description, images: [info.image] },
+  openGraph: { type: "website", title: searchTitle, description: summary, url: "/" + info.slug, images: [{ url: info.image, width: 1536, height: 1024 }] },
+  twitter: { card: "summary_large_image", title: searchTitle, description: summary, images: [info.image] },
 };
 export default function Page() { return <CoachLanding info={careerLive() ? info : {
     ...info, intro: "Career Coach is currently a preview. Try the practice exercise below while member access is unavailable.",

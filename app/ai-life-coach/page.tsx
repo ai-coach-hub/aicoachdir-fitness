@@ -1,3 +1,4 @@
+import { trialsEnabled } from "@/lib/coachTrial";
 import type { Metadata } from "next";
 import CoachLanding, { type CoachInfo } from "@/components/CoachLanding";
 
@@ -33,11 +34,13 @@ const info: CoachInfo = {
     "Tie the habit to something you already do. If you want to read more, try reading for five minutes after brushing your teeth. On a late night, read one paragraph. After a week, review which evenings worked and choose whether to change the time or the size of the goal."
   ]
 };
+const searchTitle = trialsEnabled() ? "AI Life Coach | 7-Day Free Trial" : info.title;
+const summary = trialsEnabled() ? "Set weekly goals, track daily habits and review your progress with an AI coach. New members get 7 days free with 30 shared messages. No card required." : info.description;
 export const metadata: Metadata = {
-  title: info.title + " | AI Coach Directory",
-  description: info.description,
+  title: searchTitle + " | AI Coach Directory",
+  description: summary,
   alternates: { canonical: "/" + info.slug },
-  openGraph: { type: "website", title: info.title, description: info.description, url: "/" + info.slug, images: [{ url: info.image, width: 1536, height: 1024 }] },
-  twitter: { card: "summary_large_image", title: info.title, description: info.description, images: [info.image] },
+  openGraph: { type: "website", title: searchTitle, description: summary, url: "/" + info.slug, images: [{ url: info.image, width: 1536, height: 1024 }] },
+  twitter: { card: "summary_large_image", title: searchTitle, description: summary, images: [info.image] },
 };
 export default function Page() { return <CoachLanding info={info} />; }
