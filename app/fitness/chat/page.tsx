@@ -36,6 +36,7 @@ type PlanResult = {
 };
 
 type CompletionResult = {
+  historyEntries?: unknown[];
   ok?: boolean;
   completedAt?: string;
   error?: string;
@@ -558,8 +559,20 @@ export default function FitnessChatPage() {
   const chatEndRef = useRef<HTMLDivElement | null>(null);
   const planRequestVersion = useRef(0);
 
+  const historyRevision = useRef(0);
+  function applyCompletion(data: CompletionResult) {
+    if (!Array.isArray(data.historyEntries)) {
+      // Older deployments may still return only a completion timestamp.
+      void loadPlan(true);
+      return;
+    }
+    historyRevision.current++;
+    setHistory(data.historyEntries);
+  }
+
   async function loadPlan(background = false) {
     const requestVersion = ++planRequestVersion.current;
+    const revision = historyRevision.current;
     if (!background) setPlanLoading(true);
     setPlanError("");
     try {
@@ -572,7 +585,9 @@ export default function FitnessChatPage() {
         return;
       }
       setPlan(data.plan || null);
-      setHistory(Array.isArray(data.historyEntries) ? data.historyEntries : []);
+      if (revision === historyRevision.current) {
+        setHistory(Array.isArray(data.historyEntries) ? data.historyEntries : []);
+      }
     } catch {
       if (requestVersion === planRequestVersion.current) setPlanError("Saved workouts could not be loaded.");
     } finally {
@@ -707,7 +722,7 @@ export default function FitnessChatPage() {
         return;
       }
 
-      await loadPlan();
+      applyCompletion(data);
     } catch {
       setCompletionError(
         mode === "sync"
@@ -859,7 +874,7 @@ export default function FitnessChatPage() {
         return;
       }
 
-      await loadPlan();
+      applyCompletion(data);
       setActiveWorkoutTracker(null);
       setTrackerExercises([]);
       setTrackerNotes("");
