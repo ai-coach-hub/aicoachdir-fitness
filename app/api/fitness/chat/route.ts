@@ -1,10 +1,11 @@
+import { individualWorkout } from "@/lib/individualWorkout";
 import { saveChatWorkout } from "@/lib/fitnessChatWorkoutDb";
 import { sessionText, skipWorkout } from "@/lib/fitnessChatSessions";
 import { currentUser } from "@clerk/nextjs/server";
 import { createHmac } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { canonicalMemberEmail } from "@/lib/memberIdentity";
-import { memberHasFitnessAccess } from "@/lib/fitnessMembershipDb";
+import { memberHasFitnessAccess, membershipDb } from "@/lib/fitnessMembershipDb";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -2378,6 +2379,23 @@ async function postFitnessWithoutPreviewMeter(request: Request) {
 
     try {
       let data = await readMemberWorkoutData(memberEmail, studioToken, { requireHistory: true });
+      // Resolve the member's stored session, never a client-supplied workout definition.
+      // Use a temporary flexible plan only for this completion. No calendar write.
+      if (isFlexibleCompletion && /^individual-[a-f0-9]{64}$/.test(workoutId)) {
+        const sql = membershipDb();
+        const [session] = await sql`
+          SELECT workout_text FROM public.fitness_chat_workouts
+          WHERE member_id = ${user.id} AND fingerprint = ${workoutId.slice("individual-".length)}`;
+        if (!session?.workout_text) {
+          return Response.json({ ok:false, error:"Individual workout not found." }, {status:404});
+        }
+        const individual = individualWorkout(session.workout_text);
+        data = { ...data, plan: {
+          planId: workoutId, scheduleMode:"flexible_sequence",
+          userTimezone:data.plan?.userTimezone || verifiedCompletionTimezone(completionInput.timeZone),
+          workouts:{ [workoutId]: individual }
+        }};
+      }
       if (!data.plan) {
         const { readLegacyMemberPlan } = await import("@/lib/legacyWorkoutRead");
         const legacy = await readLegacyMemberPlan(memberEmail, studioToken);
