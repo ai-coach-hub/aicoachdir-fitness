@@ -1,3 +1,4 @@
+import { freeTools } from "@/lib/freeTools";
 import { guides } from "@/lib/publicGuides";
 import { trialsEnabled } from "@/lib/coachTrial";
 import { SITE_ORIGIN } from "@/lib/siteUrl";
@@ -46,6 +47,8 @@ export default function CoachLanding({ info }: { info: CoachInfo }) {
       <p>{trial ? "New members can try all four coaches free for 7 days with 30 shared messages and no credit card." : "AI Coach Directory offers one membership for available coaches."} Review current plans and membership terms on our website before subscribing.</p>
       <div className="cta-row"><Link href={trial ? "/trial" : "/fitness/signup"} className="primary-button">{trial ? "Start my free week" : "Get Started"}</Link><Link href="/" className="secondary-button">Explore Membership</Link></div>
       <nav aria-label="Related guides" className="footer-links">
+        {freeTools.filter(t => t.coach === info.slug).map(t =>
+          <Link key={t.slug} prefetch={false} href={"/tools/" + t.slug}>Free {t.title}</Link>)}
         {guides.filter(g => g.coach === info.slug).map(g =>
           <Link key={g.slug} prefetch={false} href={"/guides/" + g.slug}>{g.title}</Link>)}
       </nav>
