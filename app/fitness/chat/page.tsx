@@ -1,4 +1,5 @@
 "use client";
+import ChatHistory from "@/components/ChatHistory";
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -48,6 +49,7 @@ type HistoryMessage = {
 };
 
 type HistoryThread = {
+  archived?:boolean;
   id: string;
   title: string;
   createdAt: string;
@@ -1028,6 +1030,7 @@ export default function FitnessChatPage() {
         setAttachmentPickerRevision(v=>v+1);
       }
       setMessages((items) => [...items, { role: "assistant", text: cleanCoachText(data.response!) }]);
+      void loadChatHistory();
       if (data.chatWorkout) rememberSession(data.chatWorkout);
       if (data.sessionSaveFailed) setSessionError("Automatic save unconfirmed. Tap Save to My Workouts below the workout. No message needed.");
       const savedPlanChanged = data.savedPlanVerified === true;
@@ -1058,6 +1061,16 @@ export default function FitnessChatPage() {
     setSelectedThreadId("");
     setPendingPlanRequest("");
     setTab("coach");
+  }
+
+  function historyPanel(expanded=false) {
+    return <ChatHistory coach="fitness" items={threads} current={conversationId} expanded={expanded}
+      disabled={running||historyLoading} open={id=>{
+        const thread=threads.find(t=>t.id===id);
+        if(thread) expanded?reviewThread(thread):openThreadFromRail(thread);
+      }} changed={(chatId,action,title)=>{
+        if(action==='delete'||action==='archive'){if(conversationId===chatId)newChat();} setThreads(old=>old.filter(t=>action!=='delete'||t.id!==chatId).map(t=>t.id!==chatId?t:action==='rename'?{...t,title}:{...t,archived:action==='archive'}));
+      }}/>;
   }
 
   function reviewThread(thread: HistoryThread) {
@@ -1213,42 +1226,7 @@ export default function FitnessChatPage() {
             {historyLoading ? <p className="chat-history-state">Loading chats...</p> : null}
             {historyError ? <p className="chat-history-state member-error">{historyError}</p> : null}
 
-            {!historyLoading && !historyError && threads.length === 0 ? (
-              <p className="chat-history-state">Your previous Fitness Coach chats will appear here.</p>
-            ) : null}
-
-            {threads.length ? (
-              <div className="chat-history-list">
-                {threads.slice(0, 20).map((thread) => (
-                  <button
-                    key={thread.id}
-                    type="button"
-                    className={
-                      canResumeThread(thread.id) && thread.id === conversationId
-                        ? "chat-history-item active"
-                        : "chat-history-item"
-                    }
-                    onClick={() => openThreadFromRail(thread)}
-                    title={thread.title}
-                  >
-                    <strong>{thread.title}</strong>
-                    <span>{formatHistoryDate(thread.updatedAt || thread.createdAt) || "Previous chat"}</span>
-                  </button>
-                ))}
-              </div>
-            ) : null}
-
-            <button
-              type="button"
-              className="secondary-button chat-history-view-all"
-              onClick={() => {
-                setSelectedThreadId("");
-                setTab("history");
-                void loadChatHistory();
-              }}
-            >
-              View all chats
-            </button>
+            {historyError ? <button type="button" className="text-button" onClick={()=>void loadChatHistory()}>Retry loading chats</button> : historyPanel()}
           </aside>
 
           <div className="member-chat-panel">
@@ -1905,33 +1883,7 @@ export default function FitnessChatPage() {
             <div className="workout-empty">Loading your previous chats...</div>
           ) : null}
 
-          {!historyLoading && !historyError && !selectedThread && threads.length === 0 ? (
-            <div className="workout-empty">
-              <strong>No previous chats were found.</strong>
-              <p>New Fitness Coach conversations will appear here after they are stored by Pickaxe.</p>
-            </div>
-          ) : null}
-
-          {!selectedThread && threads.length ? (
-            <div className="workout-card-grid">
-              {threads.map((thread) => (
-                <article key={thread.id} className="workout-card">
-                  <div className="workout-card-topline">
-                    <span>{formatHistoryDate(thread.updatedAt || thread.createdAt) || "Previous chat"}</span>
-                    <strong>{thread.messages.length} messages</strong>
-                  </div>
-                  <h3>{thread.title}</h3>
-                  <button
-                    type="button"
-                    className="secondary-button"
-                    onClick={() => reviewThread(thread)}
-                  >
-                    Review chat
-                  </button>
-                </article>
-              ))}
-            </div>
-          ) : null}
+          {!selectedThread && !historyError && historyPanel(true)}
 
           {selectedThread ? (
             <>

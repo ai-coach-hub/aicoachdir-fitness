@@ -1,10 +1,11 @@
 'use client';
+import ChatHistory from '@/components/ChatHistory';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useAuth } from '@clerk/nextjs';
 import styles from './CareerPreview.module.css';
 type Item = {id:string;title:string;kind:'goal'|'action';target_date:string|null;completed:boolean};
 type Turn = {request_id:string;question:string;answer:string|null;status:string};
-type Thread = {thread_id:string;title:string};
+type Thread = {archived?:boolean;updatedAt:string;thread_id:string;title:string};
 const intros = ['What professional goal would you like to work toward?','Want to strengthen your resume?','Let’s practice for your next interview.','Considering a career change?','Want to prepare for a raise or promotion?','Which skill would help you take the next step?','Let’s create a job-search plan.'];
 function plainReply(value: string) {
   return value
@@ -53,7 +54,7 @@ export default function CareerPreview() {
       setItems(p.items);setThreads(h.threads);
       let saved=null;
       try{saved=sessionStorage.getItem(key)}catch{}
-      const id=resume(h.threads,saved);
+      const id=resume(h.threads.filter((t:Thread)=>!t.archived),saved);
       if(id===null)return;
       const data=id?await api('/api/career/chat?thread='+encodeURIComponent(id)):{turns:[]};
       if(live){setTurns(data.turns);select(id)}
@@ -114,7 +115,9 @@ export default function CareerPreview() {
     <aside id="plan" className={styles.panel}><h2>My Career Plan</h2><p>{items.filter(i=>i.completed).length} of {items.length} completed</p>
       <form onSubmit={add} className={styles.form}><label>New item<input required maxLength={500} value={title} onChange={e=>setTitle(e.target.value)}/></label><label>Type<select value={kind} onChange={e=>setKind(e.target.value as Item['kind'])}><option value="goal">Goal</option><option value="action">Action step</option></select></label><label>Target date<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><button disabled={busy||loading||reading}>Save item</button></form>
       {items.map(i=><div className={styles.item} key={i.id}><label><input type="checkbox" disabled={busy||loading||reading} checked={i.completed} onChange={e=>void run(()=>save({...i,completed:e.target.checked}))}/>{i.title}</label><small>{i.kind}{i.target_date?' · '+i.target_date:''}</small><button type="button" disabled={busy||loading||reading} onClick={()=>{const next=window.prompt('Edit item',i.title);if(next?.trim())void run(()=>save({...i,title:next}));}}>Edit</button><button type="button" disabled={busy||loading||reading} onClick={()=>{if(window.confirm('Remove this item?'))void run(async()=>{await api('/api/career/plan',{id:i.id,remove:true});await refresh();});}}>Remove</button></div>)}
-      <h2>Previous chats</h2><button disabled={busy||loading||reading} onClick={()=>{select('');setTurns([]);setNotice('');setMessage('');setError('');setIntro(intros[Math.floor(Math.random()*intros.length)]);}}>New chat</button>{threads.map(t=><button key={t.thread_id} aria-pressed={thread===t.thread_id} disabled={busy||loading||reading} onClick={()=>open(t.thread_id)}>{thread===t.thread_id?'✓ ':''}{t.title.slice(0,80)}</button>)}
+      <h2>Previous chats</h2><button disabled={busy||loading||reading} onClick={()=>{select('');setTurns([]);setNotice('');setMessage('');setError('');setIntro(intros[Math.floor(Math.random()*intros.length)]);}}>New chat</button>
+      <ChatHistory coach="career" items={threads.map(t=>({...t,id:t.thread_id}))} current={thread} open={open} disabled={busy||loading||reading}
+        changed={(chatId,action,title)=>{if(action==='delete'||action==='archive'){if(thread===chatId){select('');setTurns([]);setMessage('');pending.current=null;}} setThreads(old=>old.filter(t=>action!=='delete'||t.thread_id!==chatId).map(t=>t.thread_id!==chatId?t:action==='rename'?{...t,title}:{...t,archived:action==='archive'}));}}/>
     </aside><section className={styles.panel}><p role="status">{sending?'Sending message…':loading?'Loading chats…':!ready?'Choose a previous chat or select New chat.':thread?'Current chat — '+(threads.find(t=>t.thread_id===thread)?.title.slice(0,80)||'Conversation'):'New chat'}</p><div className={styles.log} aria-live="polite">{ready&&!turns.length&&<p>{intro}</p>}{turns.map(t=><div key={t.request_id}><p className={styles.message}>{t.question}</p><p className={styles.message}>{plainReply(t.answer || "")||'Reply not confirmed. Do not retry automatically.'}</p></div>)}<div ref={end}/></div><form className={styles.form} onSubmit={send}><label className={styles.drop} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const file=e.dataTransfer.files[0];if(file)void attach(file)}}>
         Import resume or job description
         <input type="file" accept=".docx,.pdf,.txt" disabled={loading||busy||reading} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void attach(file)}}/>

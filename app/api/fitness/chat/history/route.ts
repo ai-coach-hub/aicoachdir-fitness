@@ -1,6 +1,6 @@
 import { currentUser } from "@clerk/nextjs/server";
 import { canonicalMemberEmail } from "@/lib/memberIdentity";
-import { memberHasFitnessAccess } from "@/lib/fitnessMembershipDb";
+import { memberHasFitnessAccess, membershipDb } from "@/lib/fitnessMembershipDb";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -267,6 +267,9 @@ export async function GET() {
 
     for (const historyUserId of historyIdentifiers) {
       try {
+        const seen = new Set<string>();
+        for (let skip=0; ; skip+=50) {
+        const before=seen.size;
         const response = await fetch(`${PICKAXE_STUDIO_BASE_URL}/studio/workspace/history`, {
           method: "POST",
           headers: {
@@ -276,7 +279,7 @@ export async function GET() {
           },
           body: JSON.stringify({
             users: [historyUserId],
-            skip: 0,
+            skip,
             limit: 50,
             format: "messages",
             sortBy: "updated-desc",
@@ -287,7 +290,7 @@ export async function GET() {
 
         if (!response.ok) {
           failedQueries += 1;
-          continue;
+          break;
         }
 
         successfulQueries += 1;
@@ -299,7 +302,10 @@ export async function GET() {
           if (!item || typeof item !== "object" || Array.isArray(item)) continue;
           const record = item as Record<string, unknown>;
           const id = String(record.responseId || record.sessionId || record.id || "").trim();
+          if(id)seen.add(id);
           if (id && !recordsById.has(id)) recordsById.set(id, item);
+        }
+        if(records.length<50||seen.size===before)break;
         }
       } catch {
         failedQueries += 1;
@@ -313,6 +319,9 @@ export async function GET() {
       );
     }
 
+    const sql=membershipDb();
+    const settings=await sql`SELECT thread_id,custom_title,archived,removed FROM coach_chat_settings WHERE coach='fitness' AND owner_id=${user.id}`;
+    const prefs=new Map(settings.map(row=>[String(row.thread_id),row] as const));
     const threads = [...recordsById.values()]
       .map((item) => normalizeThread(item))
       .filter((item): item is HistoryThread => !!item)
@@ -321,7 +330,8 @@ export async function GET() {
         const bTime = Date.parse(b.updatedAt || b.createdAt || "") || 0;
         return bTime - aTime;
       })
-      .slice(0, 50);
+      .filter(t=>!prefs.get(t.id)?.removed)
+      .map(t=>({...t,archived:!!prefs.get(t.id)?.archived,title:prefs.get(t.id)?.custom_title||t.title}));
 
     console.info("[fitness-chat-history] read-result", {
       identifiersResolved: historyIdentifiers.length,
