@@ -11,6 +11,8 @@ export default function ChatKeyboard(){
         const field=document.activeElement;
         if(!(field instanceof HTMLTextAreaElement) || !field.matches("[data-coach-message]") ||
           !window.matchMedia("(pointer: coarse)").matches)return;
+        // Fitness uses native keyboard positioning so readers can scroll away from a draft.
+        if(field.dataset.coachMessage==="Fitness")return;
         const rect=field.getBoundingClientRect();
         const top=viewport?.offsetTop ?? 0;
         const bottom=top+(viewport?.height ?? window.innerHeight);
