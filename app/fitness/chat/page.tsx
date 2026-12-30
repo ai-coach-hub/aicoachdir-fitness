@@ -694,6 +694,8 @@ export default function FitnessChatPage() {
 
   useEffect(() => {
     if (tab !== "coach") return;
+    // On phones the transcript expands with the page. Preserve the reader's position.
+    if (window.matchMedia("(max-width: 900px), (pointer: coarse)").matches) return;
     chatEndRef.current?.scrollIntoView({
       behavior: running ? "smooth" : "auto",
       block: "end",
