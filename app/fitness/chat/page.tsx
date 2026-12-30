@@ -96,6 +96,7 @@ function workoutMap(plan: JsonRecord | null) {
 type WorkoutScope = "current" | "next" | "individual";
 
 type TrackerSet = {
+  rowId: string;
   weight: string;
   reps: string;
   time: string;
@@ -116,6 +117,7 @@ type TrackerExercise = {
   skipped: boolean;
   prescription: string;
   cue?: string;
+  targets: number[];
   fields: TrackerFields;
   sets: TrackerSet[];
 };
@@ -305,8 +307,114 @@ function prescribedSetCount(exercise: JsonRecord | null) {
   return 1;
 }
 
+function timerTargets(exercise: JsonRecord | null, prescription: string): number[] {
+  const valid = (seconds: number) => seconds > 0 && seconds <= 86400;
+  const seconds = Number(exercise?.durationSeconds);
+  const minutes = Number(exercise?.durationMinutes);
+  if (valid(seconds)) return [Math.round(seconds)];
+  if (valid(minutes * 60)) return [Math.round(minutes * 60)];
+  for (const source of [exercise?.time, exercise?.duration, exercise?.reps, prescription]) {
+    if (typeof source !== "string") continue;
+    const dose = source.split(/[,;]|\brest\b/i)[0];
+    const clock = dose.match(/\b(\d{1,3}):([0-5]\d)\b/);
+    if (clock) {
+      const total = Number(clock[1]) * 60 + Number(clock[2]);
+      if (valid(total)) return [total];
+    }
+    const match = dose.match(/(\d+(?:\.\d+)?)\s*(?:(?:[-–—]|to)\s*(\d+(?:\.\d+)?)\s*)?(hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)\b/i);
+    if (!match) continue;
+    const unit = match[3][0].toLowerCase();
+    const multiplier = unit === "h" ? 3600 : unit === "m" ? 60 : 1;
+    const extra = unit === "m" ? Number(dose.slice((match.index || 0) + match[0].length).match(/^\s*(?:and\s+)?(\d+)\s*s/i)?.[1] || 0) : 0;
+    const choices = [match[1],match[2]].map(n => Math.round(Number(n) * multiplier + extra)).filter(valid);
+    if (choices.length) return choices;
+  }
+  return [];
+}
+
+function timerClock(seconds: number) {
+  return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2,"0");
+}
+
+function SetCountdown({targets, label, onFinish}: {
+  targets: number[]; label: string; onFinish: (time: string) => void;
+}) {
+  const [target,setTarget] = useState(targets[0] || 0);
+  const [left,setLeft] = useState(target * 1000);
+  const [deadline,setDeadline] = useState(0);
+  const finish = useRef(onFinish);
+  useEffect(() => { finish.current = onFinish; }, [onFinish]);
+
+  useEffect(() => {
+    if (!deadline) return;
+    let done = false;
+    function tick() {
+      if (done) return;
+      const ms = Math.max(0, deadline - Date.now());
+      setLeft(ms);
+      if (ms === 0) {
+        done = true;
+        setDeadline(0);
+        finish.current(timerClock(target));
+        navigator.vibrate?.([150,80,150]);
+      }
+    }
+    const interval = window.setInterval(tick, 200);
+    document.addEventListener("visibilitychange", tick);
+    tick();
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [deadline,target]);
+
+  function reset(seconds: number) {
+    setDeadline(0);
+    setTarget(seconds);
+    setLeft(seconds * 1000);
+  }
+  function toggle() {
+    if (deadline) {
+      const ms = Math.max(0, deadline - Date.now());
+      setLeft(ms);
+      setDeadline(0);
+      if (!ms) onFinish(timerClock(target));
+    } else {
+      const ms = left || target * 1000;
+      setLeft(ms);
+      setDeadline(Date.now() + ms);
+    }
+  }
+  const action = deadline ? "Pause" : !left ? "Restart" : left < target * 1000 ? "Resume" : "Start";
+  const control = {minHeight:44, padding:"8px 13px", borderRadius:12, fontSize:15, cursor:"pointer"};
+  return (
+    <div role="group" aria-label={label + " timer"} style={{flex:"1 0 100%",minWidth:0}}>
+      {targets.length > 1 && (
+        <div style={{display:"flex",flexWrap:"wrap",gap:8,marginBottom:6}}>
+          {targets.map(seconds => <button type="button" key={seconds} disabled={!!deadline}
+            className="secondary-button" aria-pressed={target === seconds}
+            style={{...control,color:target === seconds ? "#9ef27a" : "#dde5ed",borderColor:target === seconds ? "#9ef27a" : undefined}}
+            onClick={() => reset(seconds)}>{timerClock(seconds)}</button>)}
+        </div>
+      )}
+      {!targets.length && <label>Seconds
+        <input type="number" min="1" max="86400" inputMode="numeric" disabled={!!deadline}
+          value={target || ""} onChange={e => reset(Math.min(86400, Math.max(0,Math.floor(Number(e.target.value)))))} />
+      </label>}
+      <div style={{display:"flex",flexWrap:"wrap",gap:10,alignItems:"center"}}>
+        <span role="timer" style={{fontSize:30,fontWeight:700,fontVariantNumeric:"tabular-nums",marginRight:"auto"}}>
+          {timerClock(Math.ceil(left/1000))}
+        </span>
+        <button type="button" className="primary-button" style={control} disabled={!target} onClick={toggle}>{action}</button>
+        <button type="button" className="text-button" style={{...control,padding:"8px 2px"}} onClick={() => reset(target)}>Reset</button>
+      </div>
+      <div role="status" style={{color:"#9ef27a"}}>{target > 0 && !left ? "Time’s up · Time entered" : ""}</div>
+    </div>
+  );
+}
+
 function emptyTrackerSet(): TrackerSet {
-  return { weight: "", reps: "", time: "", distance: "" };
+  return { rowId: crypto.randomUUID(), weight: "", reps: "", time: "", distance: "" };
 }
 
 function buildTrackerExercises(workout: JsonRecord): TrackerExercise[] {
@@ -326,6 +434,7 @@ function buildTrackerExercises(workout: JsonRecord): TrackerExercise[] {
       skipped: false,
       prescription: typeof exercise?.prescription === "string" ? exercise.prescription : exerciseDetail(value),
       cue: typeof exercise?.cue === "string" ? exercise.cue : undefined,
+      targets: timerTargets(exercise, typeof exercise?.prescription === "string" ? exercise.prescription : exerciseDetail(value)),
       fields: trackerFieldVisibility(exercise ?? {name}, workout),
       sets: Array.from({ length: count }, () => emptyTrackerSet()),
     }];
@@ -623,7 +732,7 @@ export default function FitnessChatPage() {
   function updateTrackerSet(
     exerciseIndex: number,
     setIndex: number,
-    field: keyof TrackerSet,
+    field: keyof TrackerFields,
     value: string,
   ) {
     setTrackerExercises((items) =>
@@ -688,7 +797,10 @@ export default function FitnessChatPage() {
         action: "complete_workout",
         workoutId: activeWorkoutTracker.workoutId,
         scheduledDate: activeWorkoutTracker.scheduledDate,
-        exercises: trackerExercises,
+        exercises: trackerExercises.map(exercise => ({
+          ...exercise,
+          sets: exercise.sets.map(({weight,reps,time,distance}) => ({weight,reps,time,distance})),
+        })),
         notes: trackerNotes,
         completionMode: activeWorkoutTracker.completionMode,
         completionId: activeWorkoutTracker.completionId,
@@ -1311,7 +1423,7 @@ export default function FitnessChatPage() {
                               <div className="tracker-set-list">
                                 {exercise.sets.map((set, setIndex) => (
                                   <div
-                                    key={setIndex}
+                                    key={set.rowId}
                                     className={`tracker-set-row tracker-fields-${
                                       Object.values(exercise.fields).filter(Boolean).length
                                     }`}
@@ -1340,14 +1452,18 @@ export default function FitnessChatPage() {
                                       />
                                     ) : null}
                                     {exercise.fields.time ? (
+                                      <>
+                                      <SetCountdown targets={exercise.targets} label={exercise.name + " set " + (setIndex + 1)}
+                                        onFinish={time => updateTrackerSet(exerciseIndex, setIndex, "time", time)} />
                                       <input
                                         value={set.time}
                                         onChange={(event) =>
                                           updateTrackerSet(exerciseIndex, setIndex, "time", event.target.value)
                                         }
-                                        placeholder="Time"
+                                        placeholder="Time (m:ss)"
                                         aria-label={`${exercise.name} set ${setIndex + 1} time`}
                                       />
+                                      </>
                                     ) : null}
                                     {exercise.fields.distance ? (
                                       <input
