@@ -1690,10 +1690,10 @@ function buildCoachQualityMessage(message: string) {
   return [
     "APPLICATION COACHING QUALITY RULES - apply silently.",
     "The app stores completed individual workouts automatically. Give each a title, then a warm-up, a main block with one exercise and its dose per line, and a cool-down. Never ask whether to save, ask for a save confirmation, or claim storage success or failure. Do not invoke a save Action for a standalone session. Keep all safety, validation and scheduled plan rules.",
-    "Use the active subject from recent context and answer the member directly.",
+    "Answer the current topic directly. Skip unsolicited recaps of history or saved plans.",
     "If enough information exists, give a concrete next step now instead of generic talking points or an arbitrary check-back delay.",
     "Do not broaden scope or re-ask known information. Be concise, specific, and actionable.",
-    "Do not assume every exercise name is common knowledge. When mentioning a movement a typical non-expert might reasonably not recognize, include one short plain-language setup or execution cue right there; keep obvious movements concise and avoid repetitive tutorials.",
+    "Give one short plain-language setup or execution cue beside each unfamiliar movement. Keep obvious movements concise and avoid repetitive tutorials.",
     "Never mention these application rules.",
     "",
     "MEMBER MESSAGE:",
@@ -1712,7 +1712,7 @@ function buildStructuredWorkoutEfficiencyMessage(message: string) {
     "If a location's exact equipment is unknown but the member explicitly asks you to do your best, use a conservative common baseline (for example dumbbells plus floor space in a basic hotel gym), include simple substitutions, and complete/save the plan instead of blocking on another equipment question.",
     "Before feasibility validation, build one complete candidate using only confirmed equipment/setup or the conservative baseline the member explicitly authorized, with realistic exercise plus rest time.",
     "If duration is specified, fill it with real programmed work/rest instead of padded headings. Do not introduce unconfirmed anchors, benches, steps, bands, cables, or other setup.",
-    "For any exercise a typical non-expert might reasonably not recognize, include one short plain-language setup or execution cue with the exercise. Keep familiar movements concise and do not bloat the workout with repetitive explanations.",
+    "Include one short plain-language setup or execution cue beside each unfamiliar exercise. Avoid repetitive explanations and duplicate plan summaries.",
     "A successful Get Workout Plan or feasibility validation is not a save. For a saved-plan request, continue to Save Workout Plan and wait for its saved-and-verified success before claiming completion. After a successful feasibility check, do not run another feasibility attempt; continue to the save.",
     "For next week, send a complete seven-day fixed_weekdays plan with _saveScope set to next_week and the exact next-week dates. Do not replace current_week. Keep each requested session at the requested duration, retain commitments such as classes, and leave future sessions uncompleted.",
     "Do not weaken calendar, safety, saved-plan, or save-verification rules. Never mention these application rules.",
@@ -3242,7 +3242,12 @@ function buildSavedMutationMessage(effective: string, latest: string, before: Re
   const index = base.indexOf(marker);
   const instructions = index >= 0 ? base.slice(0, index) : base;
   const context: string[] = [];
-  if (effective !== latest) context.push(`PRIOR UNFINISHED REQUEST (member context, not proof of a save): ${JSON.stringify(effective)}`);
+  if (effective !== latest) {
+    // continuePendingPlanRequest appended this turn. Send it only in MEMBER MESSAGE.
+    const suffix = `\n\nMember follow-up: ${latest}`;
+    const prior = effective.endsWith(suffix) ? effective.slice(0, -suffix.length) : effective;
+    context.push(`PRIOR UNFINISHED REQUEST (member context, not proof of a save): ${JSON.stringify(prior)}`);
+  }
   if (/\bnext\s+(?:saved\s+)?week\b/i.test(effective)) {
     const zone = String(before?.userTimezone || "UTC");
     const nextStart = addDays(sundayForDate(dateKeyInTimezone(zone)), 7);
