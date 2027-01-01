@@ -1,6 +1,7 @@
 import { cleanLifeCoachText } from "@/lib/lifeCoachFormatting";
 import { urgentLifeCoachReply } from "@/lib/lifeCoachSafetyFallback";
 import { lifeMemoryReply, guardLifeMemoryDenial, isLifeRecallQuestion } from "@/lib/lifeCoachMemory";
+import {personalContext} from "@/lib/personalContext";
 import { lifeTester } from "@/lib/lifeCoachAccess";
 import { listLifeThreads,readLifeThread,recallLifeContext,recallLifeStatements,saveLifeTurn,listLifeGoals } from "@/lib/lifeCoachStore";
 export const runtime="nodejs";
@@ -176,7 +177,7 @@ export async function POST(request:Request) {
    "You DO have the limited historical statements above. When relevant, reference them faithfully rather than claim no prior conversation exists. Do not imply access to information not included above.",
    "[End site history]"
   ].join("\n");
-  const promptMessage=prior||recalled ? message+"\n\n"+context : message;
+  const promptMessage=(prior||recalled ? message+"\n\n"+context : message)+(productionReleased?await personalContext(member,"life"):"");
   // Production shares one authoritative wallet with Fitness and Budgeting.
   // The caller's email and period are re-verified server-side before reserving;
   // no second checkout, independent Life credits or client-supplied cap.

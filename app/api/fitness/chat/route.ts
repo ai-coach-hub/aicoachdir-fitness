@@ -1,3 +1,4 @@
+import { personalContext, snapshotWorkout } from "@/lib/personalContext";
 import { individualWorkout } from "@/lib/individualWorkout";
 import { saveChatWorkout } from "@/lib/fitnessChatWorkoutDb";
 import { sessionText, skipWorkout } from "@/lib/fitnessChatSessions";
@@ -2187,6 +2188,7 @@ export async function GET() {
       }
     }
 
+    snapshotWorkout(user.id,data.plan ? activeSavedPlan(data.plan) : null,data.historyEntries);
     return Response.json({
       ok: true,
       plan: data.plan ? activeSavedPlan(data.plan) : null,
@@ -2543,6 +2545,7 @@ async function postFitnessWithoutPreviewMeter(request: Request) {
         );
       }
 
+      snapshotWorkout(user.id,activeSavedPlan(data.plan),historyEntries);
       return Response.json({ ok: true, completedAt, historyEntries });
     } catch (error) {
       console.error("[fitness-member-hub] completion-save-failed", {
@@ -2662,8 +2665,10 @@ async function postFitnessWithoutPreviewMeter(request: Request) {
   const basePickaxeMessage = mustConfirmSavedPlanMutation
     ? buildSavedMutationMessage(effectiveMessage, message, planBeforeMutation)
     : buildPickaxeMessage(message);
-  const pickaxeMessage = completionContext ? addCompletionContext(basePickaxeMessage, completionContext) : basePickaxeMessage;
-  const qualityGuardApplied = pickaxeMessage !== message;
+  const prepared = completionContext ? addCompletionContext(basePickaxeMessage, completionContext) : basePickaxeMessage;
+  const qualityGuardApplied = prepared !== message;
+  const preferences = isSavedPlanReadQuery(message) ? "" : await personalContext(user.id,"fitness");
+  const pickaxeMessage = preferences ? preferences+prepared : prepared;
   const mustUseValidatedDelivery = requiresValidatedWorkoutDelivery(message);
 
   const requestStartedAt = Date.now();
@@ -2997,7 +3002,7 @@ async function postFitnessWithoutPreviewMeter(request: Request) {
     const rewritten = await requestCoachQualityRewrite({
       deploymentKey,
       memberEmail,
-      memberMessage: message,
+      memberMessage: preferences+message,
       draftResponse: finalResponseText,
       completionContext,
     });

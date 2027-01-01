@@ -1178,6 +1178,7 @@ export default function FitnessChatPage() {
         </div>
         <div className="member-hub-actions">
           <Link href="/dashboard" className="secondary-button">Dashboard</Link>
+          <a className="secondary-button" href="/dashboard#daily-fitness">Recovery & preferences</a>
           <a href="/budgeting/launch?destination=coach" className="secondary-button">Budgeting Coach</a>
           <a href="/budgeting/launch?destination=tracker" className="secondary-button">My Budget</a>
           <Link href="/manage-subscription" className="member-billing-link">Manage Subscription</Link>
