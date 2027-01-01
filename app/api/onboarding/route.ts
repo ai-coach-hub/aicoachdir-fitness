@@ -8,6 +8,8 @@ export async function POST(req:Request){
   const user=await currentUser();
   const primary=user?.emailAddresses.find(e=>e.id===user.primaryEmailAddressId);
   if(!user||primary?.verification?.status!=="verified")return new Response(null,{status:401});
+  const expected=req.headers.get("x-daily-member");
+  if(expected&&expected!==user.id)return new Response(null,{status:403});
   try{
     const body=await req.text();
     if(body.length>2000)return new Response(null,{status:413});

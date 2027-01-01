@@ -37,6 +37,7 @@ export default function LifeChat({privatePreview=false,initialGoals=false}:{priv
  const [usageLimitReached,setUsageLimitReached]=useState(false);
   const [availability,setAvailability]=useState<"loading"|"available"|"pending_renewal"|"not_entitled"|"preview"|"unavailable">("loading");
  const end=useRef<HTMLDivElement>(null);
+ const sending=useRef(false);
  const pendingRequest=useRef<{key:string;message:string;conversationId:string;newConversationId:string}|null>(null);
  const initialGoalsOpened=useRef(false);
  const [intro,setIntro]=useState(intros[0]);
@@ -100,11 +101,12 @@ export default function LifeChat({privatePreview=false,initialGoals=false}:{priv
  async function send(e:FormEvent){
   e.preventDefault();
     if (typeof navigator !== "undefined" && navigator.onLine === false) { setError("Message not sent. Reconnect and tap Send."); return; }
-    const message=input.trim();if(!message||busy||openingThread)return;
+    const message=input.trim();if(!message||busy||openingThread||sending.current)return;
   const previous=pendingRequest.current;
   const retry=previous?.message===message && previous?.conversationId===id;
   const requestKey=retry ? previous!.key : `life-${crypto.randomUUID()}`;
   const newConversationId=!id ? (retry ? previous!.newConversationId : `life-coach-${crypto.randomUUID()}`) : "";
+  sending.current=true;
   pendingRequest.current={key:requestKey,message,conversationId:id,newConversationId};
   setBusy(true);setError("");setUsageLimitReached(false);setMessages(a=>[...a,{role:"user",text:message}]);setInput("");
   try{
@@ -143,7 +145,7 @@ export default function LifeChat({privatePreview=false,initialGoals=false}:{priv
      setError(usageLimitReached || msg.startsWith("Your available AI coaching uses have been reached.") || msg.startsWith("Life Coach becomes available at your next billing period.") ? msg : msg+" Check Previous chats before sending again.");
     setInput(message);setMessages(a=>a.slice(0,-1));
    }
-  }finally{setBusy(false);}
+  }finally{sending.current=false;setBusy(false);}
  }
  return <section className={styles.layout}>
   <aside className={styles.history} aria-label="Previous Life Coach conversations">
@@ -162,8 +164,9 @@ export default function LifeChat({privatePreview=false,initialGoals=false}:{priv
      <p>Previous chats couldn't be loaded. They have not been deleted.</p>
      <button type="button" disabled={busy||openingThread} onClick={()=>{setHistoryState("loading");void loadThreads();}}>Retry loading chats</button>
     </div>}
-    <ChatHistory coach="life" items={threads} current={id} open={open} disabled={busy||openingThread||historyState!=="ready"}
-     changed={(chatId,action,title)=>{if(action==='delete'||action==='archive'){if(id===chatId){pendingRequest.current=null;setId('');setMessages([]);setInput('');}} setThreads(old=>old.filter(t=>action!=='delete'||t.id!==chatId).map(t=>t.id!==chatId?t:action==='rename'?{...t,title}:{...t,archived:action==='archive'}));}}/>
+    {historyState==="ready"&&threads.length===0&&<p>No previous chats yet.</p>}
+    {(threads.length>0)&&<ChatHistory coach="life" items={threads} current={id} open={open} disabled={busy||openingThread||historyState!=="ready"}
+     changed={(chatId,action,title)=>{if(action==='delete'||action==='archive'){if(id===chatId){pendingRequest.current=null;setId('');setMessages([]);setInput('');}} setThreads(old=>old.filter(t=>action!=='delete'||t.id!==chatId).map(t=>t.id!==chatId?t:action==='rename'?{...t,title}:{...t,archived:action==='archive'}));}}/>}
    </div>
   </aside>
   <div className={styles.chatPanel}>

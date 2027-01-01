@@ -104,12 +104,13 @@ export async function GET(req:Request){
    const profile=p?.details.focus?{details:p.details,slot:"profile",version:p.version}:undefined;
    const log=own.filter(r=>r.slot.startsWith("20")).map(r=>({details:r.details,version:r.version,slot:r.slot})) as Saved<Check>[];
    const current=log.find(r=>r.slot===today)?.details;
-   const card:Card={coach,hidden:p?.details.hidden===true,visibilityVersion:p?.version||0,profile,log,title:"Choose a small step for today.",action:actions[coach],href:paths[coach],notes:[],stat:""};
+   const card:Card={weekStart:week,coach,hidden:p?.details.hidden===true,visibilityVersion:p?.version||0,profile,log,title:"Choose a small step for today.",action:actions[coach],href:paths[coach],notes:[],stat:""};
    if(history)card.reviews=reviews(today,history.find(x=>x.coach===coach)?.days||[]);
    if(coach==="fitness"){
     const snap=own.find(r=>r.slot==="workouts"),sessions:{at:string,day:string,sets:number,minutes:number,skipped:number}[]=snap?.details.sessions||[];
     const schedule:{day:string,title:string}[]=snap?.details.schedule||[];
     const done=sessions.filter(x=>dateInZone(zone,new Date(x.at))>=week&&dateInZone(zone,new Date(x.at))<=today);
+    if(done.length)card.win=done.length+(done.length===1?" workout logged":" workouts logged");
     const target=profile?.details.pace||progress.find(x=>x.kind==="target")?.score||3;
     const scheduled=schedule.find(x=>x.day===today);
     const next=schedule.filter(x=>x.day>today).sort((a,b)=>a.day.localeCompare(b.day))[0];
@@ -122,13 +123,20 @@ export async function GET(req:Request){
    }
    if(coach==="budget"){
     if(budget?.[0]){
-     try{Object.assign(card,budgetFocus(budget[0].budget_json,today))}
+     try{
+      const monthData=budget[0].budget_json;
+      Object.assign(card,budgetFocus(monthData,today));
+      const count=monthData.expenses.filter((x:{date?:string})=>x.date&&x.date>=week&&x.date<=today).length;
+      if(count)card.win=count+(count===1?" expense recorded":" expenses recorded");
+     }
      catch{card.title="Open My Budget to check the latest totals."}
     }
     else card.title=budget?"Set up this month’s budget or copy your last plan.":"Open My Budget to refresh your totals.";
    }
    if(coach==="life"){
     const habits=progress.filter(r=>r.kind==="habit"),checks=progress.filter(r=>r.kind==="check");
+    const completedHabits=checks.filter(c=>c.day>=week&&c.day<=today).length;
+    if(completedHabits)card.win=completedHabits+(completedHabits===1?" habit check-in":" habit check-ins");
     const open=habits.filter(h=>!checks.some(c=>c.item_key===h.item_key+":"+today));
     const daily=journal.filter(r=>r.kind==="daily"),pattern=lifePattern(log);
     const recent=log.filter(x=>x.slot.startsWith(month));
@@ -145,6 +153,8 @@ export async function GET(req:Request){
     const jobs=progress.filter(r=>r.kind==="application"&&r.score<4);
     const upcoming=journal.filter(x=>x.kind==="interview").sort((a,b)=>a.scheduled.localeCompare(b.scheduled))[0];
     const answers=journal.filter(x=>x.kind==="practice");
+    const practiced=answers.filter(x=>x.day>=week&&x.day<=today).length;
+    if(practiced)card.win=practiced+(practiced===1?" practice answer":" practice answers");
     const role=jobs.find(j=>j.score===2)||jobs[0];
     card.stat=jobs.length+" active roles · "+answers.filter(x=>x.day>=week).length+" practice answers this week";
     card.title=upcoming?"Prepare for "+upcoming.detail+" · "+upcoming.scheduled:tasks.length?"Next milestone · "+String(tasks[0].title).slice(0,140):role?["Tailor your résumé for ","Prepare a follow-up for ","Practice a specific example for ","Compare the full offer for "][role.score]+role.label:"Choose a target role and add the job description.";

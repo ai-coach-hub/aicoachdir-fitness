@@ -5,11 +5,12 @@ import {useEffect,useState} from "react";
 export default function Connection(){
   const clerk=useClerk();
   useEffect(()=>{
-    let pending=false;
+    let pending=false,lastRefresh=0;
     const resume=async()=>{
+      if(Date.now()-lastRefresh<3000)return;
       if(pending || document.visibilityState!=="visible" || !navigator.onLine || !clerk.session)return;
       pending=true;
-      try {await clerk.session.getToken({skipCache:true});}
+      try {await clerk.session.getToken({skipCache:true});lastRefresh=Date.now();}
       catch { /* Allow the SDK to recover on reconnect. Never sign out on a network error. */ }
       finally {pending=false;}
     };

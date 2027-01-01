@@ -1,3 +1,4 @@
+import {fixtures} from "./member-fixtures.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -18,6 +19,7 @@ vm.runInNewContext(compiled, {
   Date, Intl, Buffer, crypto, setTimeout, clearTimeout, process: { env: {} },
   fetch: async () => { throw new Error("Unexpected network request"); },
   require: (name) => {
+    if(Object.hasOwn(fixtures,name))return fixtures[name];
     if (name === "node:crypto") return crypto;
     if (name === "node:util") return { isDeepStrictEqual };
     if (name === "@clerk/nextjs/server") return { currentUser: async () => null };

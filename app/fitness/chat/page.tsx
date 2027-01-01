@@ -1030,7 +1030,15 @@ export default function FitnessChatPage() {
         setAttachmentPickerRevision(v=>v+1);
       }
       setMessages((items) => [...items, { role: "assistant", text: cleanCoachText(data.response!) }]);
-      void loadChatHistory();
+      // Keep the open conversation current without rereading the entire workspace on every turn.
+      const threadKey=data.conversationId||conversationId;
+      const updatedAt=new Date().toISOString();
+      const transcript:HistoryMessage[]=[...messages,{role:"user",text:deliveredMessage},{role:"assistant",text:cleanCoachText(data.response)}];
+      setThreads(old=>{
+        const current=old.find(t=>t.id===threadKey);
+        if(!current)return old;
+        return [{...current,updatedAt,messages:transcript},...old.filter(t=>t.id!==threadKey)];
+      });
       if (data.chatWorkout) rememberSession(data.chatWorkout);
       if (data.sessionSaveFailed) setSessionError("Automatic save unconfirmed. Tap Save to My Workouts below the workout. No message needed.");
       const savedPlanChanged = data.savedPlanVerified === true;
@@ -1051,6 +1059,15 @@ export default function FitnessChatPage() {
       setRunning(false);
     }
   }
+
+  // A new conversation needs its server-issued history proof once. Refresh controls remain available.
+  const fetchedThread=useRef("");
+  useEffect(()=>{
+    if(tab!=="coach"||running||historyLoading||!messages.some(m=>m.role==="assistant")||
+       fetchedThread.current===conversationId||threads.some(t=>t.id===conversationId))return;
+    fetchedThread.current=conversationId;
+    void loadChatHistory();
+  },[conversationId,tab,messages,running,historyLoading,threads]);
 
   function newChat() {
     setAttachmentText(null); setAttachmentPhoto(null); setUploadedPhotoId(null); setAttachmentPickerRevision(v=>v+1);

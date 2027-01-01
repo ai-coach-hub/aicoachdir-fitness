@@ -24,6 +24,7 @@ function scenario({historical={customerId:"cus_OldMember01",subscriptionId:"sub_
   throw Error("Unexpected SQL "+q.slice(0,180));
  };
  const dependencies={
+  "./coachTrial":{trialFor:async()=>null},
   "@neondatabase/serverless":{neon:()=>sql},
   "@/lib/memberIdentity":{canonicalMemberEmail:x=>String(x||"").trim().toLowerCase()},
   "@/lib/pickaxeAccess":{FITNESS_ACCESS_GROUP_ID:"access-valid",

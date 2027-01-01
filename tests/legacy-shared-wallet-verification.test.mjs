@@ -33,6 +33,7 @@ function fixture({hasPickaxeAccess=true,billing=null,verifyError=null,groupError
   throw Error("Unexpected SQL: "+statement.slice(0,200));
  };
  const dependencies={
+  "./coachTrial":{trialFor:async()=>null},
   "@neondatabase/serverless":{neon:()=>sql},
   "@/lib/memberIdentity":{canonicalMemberEmail:v=>String(v||"").trim().toLowerCase()},
   "@/lib/pickaxeAccess":{

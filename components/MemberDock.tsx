@@ -2,6 +2,7 @@
 
 import {useEffect, useRef, useState} from "react";
 import {usePathname, useRouter} from "next/navigation";
+import {place,remember} from "@/lib/returnPaths";
 import {useAuth} from "@clerk/nextjs";
 import CoachWait from "./CoachWait";
 import Link from "next/link";
@@ -19,7 +20,7 @@ const pages = ["/progress","/dashboard","/fitness/chat","/life","/career","/remi
 export default function MemberDock(){
   const path = usePathname();
   const router = useRouter();
-  const {isLoaded,isSignedIn} = useAuth();
+  const {isLoaded,isSignedIn,userId} = useAuth();
   const [launch,setLaunch]=useState(true);
   const [opening,setOpening]=useState("");
   useEffect(()=>{
@@ -65,6 +66,24 @@ export default function MemberDock(){
     return ()=>{window.removeEventListener("hashchange",sync);window.removeEventListener("popstate",sync)};
   },[path]);
   useEffect(()=>{if(path!=="/")setLaunch(false)},[path]);
+  useEffect(()=>{
+    if(!isSignedIn||!userId)return;
+    const url=new URL(location.href);
+    if((path==="/fitness/chat"||path==="/life")&&!savedView&&document.querySelector("[data-saved-view]")===null){
+      // Tabs can change without updating the URL. Respect the visible section.
+      if(path==="/fitness/chat"&&document.querySelector(".chat-history-rail"))url.searchParams.delete("view");
+      if(path==="/life"&&document.querySelector('[role="log"]'))url.searchParams.delete("goals");
+    }
+    const key=place(url,savedView);
+    if(key)remember(userId,key);
+    const track=(event:MouseEvent)=>{
+      const a=event.target instanceof Element?event.target.closest("a"):null;
+      if(!a||a.origin!==location.origin||a.pathname!=="/budgeting/launch"||event.defaultPrevented||event.button!==0)return;
+      const next=place(new URL(a.href));if(next)remember(userId,next);
+    };
+    document.addEventListener("click",track);
+    return ()=>document.removeEventListener("click",track);
+  },[isSignedIn,userId,path,hash,savedView]);
   if(launch && path==="/")return <div className={styles.launch}><CoachWait/></div>;
   if(opening)return <div className={styles.transfer}><CoachWait label={opening}/></div>;
   if(!isSignedIn || !pages.includes(path)) return null;

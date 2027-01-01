@@ -40,10 +40,12 @@ export async function POST(request: Request) {
       if (row.status === 'completed' && row.question === question && row.thread_id === body.threadId) return reply({answer:row.answer});
       return reply({error:'Request already submitted. Check history before retrying.'},409);
     }
-    const plan = await sql`SELECT title,kind,target_date::text AS target_date,completed FROM career_plan_items WHERE member_id=${member.id} ORDER BY updated_at DESC LIMIT 12`;
-    const prior = await sql`SELECT question,answer FROM career_chat_turns WHERE member_id=${member.id} AND thread_id=${body.threadId}::uuid AND status='completed' ORDER BY created_at DESC LIMIT 5`;
+    const [plan,prior,preferences]=await Promise.all([
+      sql`SELECT title,kind,target_date::text AS target_date,completed FROM career_plan_items WHERE member_id=${member.id} ORDER BY updated_at DESC LIMIT 12`,
+      sql`SELECT question,answer FROM career_chat_turns WHERE member_id=${member.id} AND thread_id=${body.threadId}::uuid AND status='completed' ORDER BY created_at DESC LIMIT 5`,
+      live?personalContext(member.id,'career'):Promise.resolve('')
+    ]);
     const context = JSON.stringify({plan:plan.length ? plan.map(r=>({...r,title:String(r.title).slice(0,160)})) : undefined,history:prior.length ? prior.reverse().map(r=>({question:String(r.question).slice(0,300),answer:String(r.answer).slice(0,400)})) : undefined});
-    const preferences=live?await personalContext(member.id,'career'):'';
     const key='career_'+body.requestId;
     if(live){
       const permit=await reserveSharedUsage(member.email,'career',key);

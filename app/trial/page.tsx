@@ -41,7 +41,7 @@ export default async function Trial({searchParams}:{searchParams:Promise<{login?
       <p className="eyebrow">NEW MEMBERS · NO CREDIT CARD REQUIRED</p>
       <h1>{trial?"Your free week has ended":"Try all four coaches free for 7 days"}</h1>
       {trial?<p>Choose a membership to continue with your saved work. You haven’t been charged for the trial.</p>:
-        <p>Share 30 messages across Fitness, Budgeting, Life and Career. Use the saved tools all week, even after your last message. No automatic billing.</p>}
+        <p>Share 30 messages across Fitness, Budgeting, Life and Career. Plan workouts, track spending, build habits and practice interviews. My Tools stays available all week, even after your last message. No automatic billing.</p>}
       {!trialsEnabled()?<p>Free trials are currently unavailable.</p>:trial?null:
         !user?<div style={{display:"grid",justifyItems:"center",margin:"24px auto"}}>
           {params.login?<SignIn routing="hash" signUpUrl="/trial" forceRedirectUrl="/trial"/>:
