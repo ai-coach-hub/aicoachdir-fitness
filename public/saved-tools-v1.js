@@ -277,6 +277,31 @@ function budget(root){
     .map(p=>({...p,amount:p.cents/100}));
   const expenses=b.expenses.concat(extra);
   node(root,"p","Income received "+money(b.incomeReceived)+" · Spent "+money(expenses.reduce((n,x)=>n+x.amount,0))+(extra.length?" including pending":""));
+  // Read only from the unlocked snapshot. Include unsynced expenses exactly once.
+  const review=node(root,"details");
+  node(review,"summary","Monthly Financial Check-In · offline");
+  const cents=x=>Math.round((Number(x)||0)*100);
+  const items=b.groups.flatMap(g=>g.items);
+  const base=items.reduce((a,i)=>a+cents(i.planned),0);
+  const roll=items.reduce((a,i)=>a+cents(i.rolloverAdjustment),0);
+  const used=expenses.reduce((a,e)=>a+cents(e.amount),0);
+  node(review,"p","Expected income "+money(b.plannedIncome)+" · Recorded "+money(b.incomeReceived));
+  if(cents(b.incomeReceived)<cents(b.plannedIncome))node(review,"p","Check for unrecorded income before interpreting this difference.");
+  node(review,"p","Income less spending "+money((cents(b.incomeReceived)-used)/100));
+  node(review,"p","Base "+money(base/100)+" · Rollover "+money(roll/100)+" · Budget left "+money((base+roll-used)/100));
+  const seen=new Set();
+  for(const e of expenses){
+    const sig=JSON.stringify([e.date,e.itemId,cents(e.amount)]);
+    if(seen.has(sig))node(review,"p","Check possible duplicate · "+e.date+" · "+money(e.amount));
+    seen.add(sig);
+  }
+  const day=Number(today().slice(-2)),days=new Date(Number(month.slice(0,4)),Number(month.slice(-2)),0).getDate();
+  if(current===month&&day>=7)node(review,"p","Month-end estimate at current pace "+money(used*days/day/100)+" · early bills may skew this.");
+  for(const i of items){
+    const left=cents(i.planned)+cents(i.rolloverAdjustment)-expenses.filter(e=>e.itemId===i.id).reduce((a,e)=>a+cents(e.amount),0);
+    if(left<0)node(review,"p",i.name+" · "+money(-left/100)+" beyond plan");
+  }
+  node(review,"small","Includes pending expenses. Reconnect and sync to see full history, ask your coach or approve next month’s plan.");
   const f=entry(root,"Record expense",()=>{
     if(date.value.slice(0,7)!==month)return say("Select a date in this budget month.");
     const cents=Math.round(amount.valueAsNumber*100);
