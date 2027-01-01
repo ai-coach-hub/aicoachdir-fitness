@@ -34,6 +34,14 @@ export async function GET(req:Request){
     const {sql,id,email,today,zone}=ctx;
     const scope=new URL(req.url).searchParams.get("scope");
     const life=ctx.life&&scope!=="career",career=ctx.career&&scope!=="life";
+    const counts=new URL(req.url).searchParams.get("counts");
+    if(counts){
+      if(!/^\d{4}-\d\d-\d\d$/.test(counts)||!(scope==="career"?career:scope==="life"&&life))return fail(403);
+      const [aggregate]=await sql`SELECT count(*)::int AS total FROM member_progress
+        WHERE member_id=${id} AND kind=${career?"application":"check"}
+        AND created_day BETWEEN ${counts}::date AND (${counts}::date+6)`;
+      return reply({life,career,count:aggregate.total});
+    }
     const keys=monthKeys(today);
     const [rows,goals,months,plan]=await Promise.all([
       sql`SELECT kind,item_key,label,score,prep,created_day::text,changed_day::text,version FROM member_progress

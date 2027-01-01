@@ -41,7 +41,11 @@ export default function CoachTools({coach,draft,insert,disabled}:Props){
   finally{lock.current=false;setBusy(false)}
  }
  function open(){dialog.current?.showModal();void run()}
- useEffect(()=>{if(location.hash==="#tools"&&!dialog.current?.open)open()},[]);
+ useEffect(()=>{
+  if(dialog.current?.open)return;
+  if(["#weekly","#last-week"].includes(location.hash)){setTab(3);setPrevious(location.hash==="#last-week");open()}
+  else if(location.hash==="#tools")open();
+ },[]);
  function switchTab(i:number){setTab(i);setStatus("");dialog.current?.scrollTo(0,0)}
  function send(text:string){
   if(disabled||draft.trim()){setError("Finish your current chat draft before adding a new one.");return}
@@ -70,7 +74,7 @@ export default function CoachTools({coach,draft,insert,disabled}:Props){
    if(await save(kind,fields,entry)){
     if(!entry)form.reset();
     if(kind==="practice"){setRole(fields.role);setQ((q+1)%prompts.length)}
-    if(kind==="resume")setResume("");
+    if(kind==="resume")setResume(fields.text);
    }
   }
  }
@@ -87,9 +91,9 @@ export default function CoachTools({coach,draft,insert,disabled}:Props){
   days+" daily reflections · "+checks.filter(c=>within(c.created_day)).length+" habits checked off · "+rows.filter(r=>r.kind==="goal"&&r.score===100&&within(r.changed_day)).length+" goals reached";
  async function coordinate(){
   try{
-   const other=career?"life":"career",d:Data=await request("/api/progress?scope="+other);
-   if(!d[other])throw Error();
-   setShared(career?"Life progress for "+start+" through "+end+" — "+d.rows.filter(r=>r.kind==="check"&&within(r.created_day)).length+" habit check-offs.":"Career progress for "+start+" through "+end+" — "+d.rows.filter(r=>r.kind==="application"&&within(r.created_day)).length+" new roles tracked.");
+   const other=career?"life":"career",d=await request("/api/progress?scope="+other+"&counts="+start);
+   if(!d[other]||!dialog.current?.open)return setError("Other coach unavailable.");
+   setShared(career?"Life progress for "+start+" through "+end+" — "+d.count+" habit check-offs.":"Career progress for "+start+" through "+end+" — "+d.count+" new roles tracked.");
   }catch{setError("Could not load the other coach’s progress.")}
  }
  return <>
@@ -163,7 +167,7 @@ export default function CoachTools({coach,draft,insert,disabled}:Props){
      <label>Role and employer<input name="role" required maxLength={100} value={role} onChange={e=>setRole(e.target.value)}/></label>
      <small>Practice question {q+1} of {prompts.length}</small><h3>{prompts[q]}</h3>
      {field("Your answer","answer",4000,"",true)}
-     <p>Each of four STAR language cues earns 25 points. This checks structure, not accuracy or hiring potential.</p>
+     <p>Each of four STAR language cues earns 25 points. These cues only check answer structure.</p>
      <div className={s.actions}><button>Score & save answer</button><button data-soft type="button" onClick={()=>setQ((q+1)%prompts.length)}>Next question</button></div>
      <button type="button" data-soft onClick={()=>send("Conduct a realistic mock interview for "+(role||"my target role")+". Ask one question at a time, probe my answers and score relevance, evidence and clarity with specific feedback.")}>Draft a live mock interview</button>
     </form><h3>Practice history</h3>
