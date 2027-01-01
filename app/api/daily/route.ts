@@ -30,6 +30,21 @@ export async function POST(req:Request){
   if(raw.length>3000)return fail(413);
   const {coach,slot,version,details,remove=false}=JSON.parse(raw);
   if(!allowed.includes(coach)||!Number.isSafeInteger(version)||version<0||typeof remove!=="boolean")return fail(400);
+  if(slot==="visibility"){
+   if(remove||typeof details?.hidden!=="boolean")return fail(400);
+   // A visibility-only row has no coaching fields and never opts a member into AI context.
+   if(details.hidden&&version===0){
+    const inserted=await sql`INSERT INTO public.coach_personal(member_id,coach,slot,details)
+     VALUES(${id},${coach},'profile','{"hidden":true}'::jsonb)
+     ON CONFLICT DO NOTHING RETURNING version`;
+    return inserted.length?reply({ok:true}):fail(409);
+   }
+   const changed=await sql`UPDATE public.coach_personal
+    SET details=CASE WHEN ${details.hidden} THEN details || '{"hidden":true}'::jsonb ELSE details - 'hidden' END,
+        version=version+1,updated_at=now()
+    WHERE member_id=${id} AND coach=${coach} AND slot='profile' AND version=${version} RETURNING version`;
+   return changed.length?reply({ok:true}):fail(409);
+  }
   if(slot!=="profile"&&slot!==today)return fail(409);
   if(remove){
    const rows=await sql`DELETE FROM public.coach_personal WHERE member_id=${id} AND coach=${coach} AND slot=${slot} AND version=${version} RETURNING version`;
@@ -70,15 +85,15 @@ export async function GET(req:Request){
   const cards:Card[]=allowed.map(coach=>{
    const own=saved.filter(r=>r.coach===coach);
    const p=own.find(r=>r.slot==="profile");
-   const profile=p?{details:p.details,slot:"profile",version:p.version}:undefined;
+   const profile=p?.details.focus?{details:p.details,slot:"profile",version:p.version}:undefined;
    const log=own.filter(r=>r.slot.startsWith("20")).map(r=>({details:r.details,version:r.version,slot:r.slot})) as Saved<Check>[];
    const current=log.find(r=>r.slot===today)?.details;
-   const card:Card={coach,profile,log,title:"Choose a small step for today.",action:actions[coach],href:paths[coach],notes:[],stat:""};
+   const card:Card={coach,hidden:p?.details.hidden===true,visibilityVersion:p?.version||0,profile,log,title:"Choose a small step for today.",action:actions[coach],href:paths[coach],notes:[],stat:""};
    if(coach==="fitness"){
     const snap=own.find(r=>r.slot==="workouts"),sessions:{at:string,day:string,sets:number,minutes:number,skipped:number}[]=snap?.details.sessions||[];
     const schedule:{day:string,title:string}[]=snap?.details.schedule||[];
     const done=sessions.filter(x=>dateInZone(zone,new Date(x.at))>=week&&dateInZone(zone,new Date(x.at))<=today);
-    const target=p?.details.pace||progress.find(x=>x.kind==="target")?.score||3;
+    const target=profile?.details.pace||progress.find(x=>x.kind==="target")?.score||3;
     const scheduled=schedule.find(x=>x.day===today);
     const missed=schedule.find(x=>x.day>=week&&x.day<today&&!sessions.some(y=>y.day===x.day));
     card.stat=snap?done.length+" workouts logged this week · target "+target:"Open My Workouts to refresh your week";

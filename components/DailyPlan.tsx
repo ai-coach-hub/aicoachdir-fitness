@@ -13,6 +13,7 @@ const option=(title:string,name:string,list:string[],initial?:string)=><label>{t
 const prompts:Record<Coach,string>={fitness:"Equipment, schedule or movement limits",budget:"Pay cycle or spending priorities",life:"Routine, timing or preferred support",career:"Target role, strengths or constraints"};
 export default function DailyPlan(){
  const [data,setData]=useState<{today:string,cards:Card[]}>(),[issue,setIssue]=useState(""),[busy,setBusy]=useState(""),[message,setMessage]=useState("");
+ const [notice,setNotice]=useState("");
  const lock=useRef(false);
  async function load(){
   const result=await api();
@@ -23,6 +24,7 @@ export default function DailyPlan(){
   api().then(d=>{if(!live)return;setData(d);
    requestAnimationFrame(()=>{if(keys.some(k=>location.hash==="#daily-"+k)){
     const node=document.getElementById(location.hash.slice(1));
+    if(node?.closest("details"))node.closest("details")!.open=true;
     node?.querySelector("details[data-profile]")?.setAttribute("open","");
     node?.scrollIntoView({block:"start"});
    }});
@@ -31,31 +33,46 @@ export default function DailyPlan(){
  },[]);
  async function save(coach:Coach,slot:string,version:number,details:object,remove=false){
   if(lock.current)return;
-  lock.current=true;setBusy(coach);setMessage("");setIssue("");
-  try{await api({coach,slot,version,details,remove});await load();setMessage(coach)}
+  lock.current=true;setBusy(coach);setNotice("");setMessage("");setIssue("");
+  try{await api({coach,slot,version,details,remove});await load();setMessage(coach);
+   if(slot==="visibility")setNotice(names[coach]+(("hidden" in details&&details.hidden)?" hidden from today’s priorities until you restore it.":" restored."));}
   catch(e){setIssue(e instanceof Error?e.message:"Could not save.");setMessage(coach)}
   finally{lock.current=false;setBusy("")}
  }
  const feedback=<div role="alert">{issue} <button type="button" onClick={()=>location.reload()}>Refresh</button></div>;
  if(!data)return <section className={s.wrap}>{issue?feedback:<small>Preparing today’s priorities…</small>}</section>;
  const {today,cards}=data;
+ const hidden=cards.filter(c=>c.hidden),visible=cards.filter(c=>!c.hidden);
+ const toggle=(card:Card)=>void save(card.coach,"visibility",card.visibilityVersion,{hidden:!card.hidden});
  return <section className={s.wrap} aria-label="Daily priorities">
   <div className={s.row}><h2>Today’s priorities</h2><small>{new Date(today+"T12:00:00Z").toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",timeZone:"UTC"})}</small></div>
-  <small>Suggestions use your saved activity. Marking a priority done only updates this list. No coaching messages are used.</small>
-  <div className={s.grid}>{cards.map(({coach,profile,log,stat,title,action,href,notes})=>{
+  {visible.length>0&&<small>Skip for today or hide a card until you restore it. Neither changes your coaching access or reminders.</small>}
+  {notice&&<small role="status">{notice}</small>}
+  {hidden.length>0&&<details className={s.hiddenList}>
+   <summary>Hidden priorities ({hidden.length})</summary>
+   {hidden.map(card=><div key={card.coach} className={s.row} id={"daily-"+card.coach}>
+    <span>{names[card.coach]}</span>
+    <button type="button" disabled={!!busy} onClick={()=>toggle(card)}>{busy===card.coach?"Restoring…":"Restore "+names[card.coach]}</button>
+   </div>)}
+   <small>Restore a card to see its suggestions and edit preferences.</small>
+  </details>}
+  {issue&&hidden.some(c=>c.coach===message)&&feedback}
+  <div className={s.grid}>{visible.map(card=>{
+   const {coach,profile,log,stat,title,action,href,notes}=card;
    const p=profile?.details,r=log.find(x=>x.slot===today),v=r?.details;
    const blank:Check={done:false,step:"",barrier:"None",energy:"",mood:"",recovery:"",evening:""};
    const update=(patch:Partial<Check>)=>save(coach,today,r?.version||0,{...blank,...v,...patch});
    const skipped=v?.step==="Skip today";
    return <article className={s.tile} id={"daily-"+coach} key={coach} aria-busy={busy===coach}>
-    <div className={s.row}><h3>{names[coach]}</h3><a href={href}>{action} →</a></div>
+    <div className={s.row}><h3>{names[coach]}</h3><button type="button" className={s.hide} aria-label={"Hide "+names[coach]+" priority"} disabled={!!busy} onClick={()=>toggle(card)}>Hide</button></div>
+    <a href={href}>{action} →</a>
     <small>{stat}</small>
     {p&&<small>Goal · {p.goal||p.focus}</small>}
     <p><strong>{v?.done?"✓ ":""}{v?.step||title}</strong></p>
     {!skipped&&<div className={s.row}>
      {!v?.step&&!v?.done&&<button data-accept disabled={!!busy} onClick={()=>void update({step:title.slice(0,180)})}>Use this step</button>}
      <button disabled={!!busy} onClick={()=>void update({done:!v?.done,step:v?.step||title.slice(0,180)})}>{v?.done?"Undo completion":"Mark done"}</button>
-     {!v?.step&&!v?.done&&<button disabled={!!busy} onClick={()=>void update({step:"Skip today"})}>Skip</button>}
+     {!v?.step&&!v?.done&&<button disabled={!!busy} onClick={()=>void update({step:"Skip today"})}>Skip today</button>}
     </div>}
     {skipped&&<button disabled={!!busy} onClick={()=>void update({step:""})}>Show suggestion</button>}
     {v?.step&&v.step!==title&&!skipped&&!v.done&&<small>Current suggestion · {title}</small>}
@@ -79,7 +96,7 @@ export default function DailyPlan(){
     <details data-profile><summary>{p?"Edit ":"Set "}{names[coach]} preferences</summary>
      <form key={profile?.version||0} onSubmit={e=>{
       e.preventDefault();const f=new FormData(e.currentTarget);
-      void save(coach,"profile",profile?.version||0,{focus:f.get("focus"),style:f.get("style"),pace:Number(f.get("pace")),goal:String(f.get("goal")).trim(),limits:String(f.get("limits")).trim(),share:f.has("share")});
+      void save(coach,"profile",card.visibilityVersion,{focus:f.get("focus"),style:f.get("style"),pace:Number(f.get("pace")),goal:String(f.get("goal")).trim(),limits:String(f.get("limits")).trim(),share:f.has("share")});
      }}>
       {option("Focus","focus",choices[coach],p?.focus)}
       <label>Specific goal<input name="goal" maxLength={120} defaultValue={p?.goal}/></label>
