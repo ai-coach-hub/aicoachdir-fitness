@@ -1,0 +1,28 @@
+.launch,.box button,.box a{background:var(--accent,#abebdb);color:#101c2d;font:inherit;font-weight:700;border:none;cursor:pointer;padding:11px 15px;border-radius:12px;text-decoration:none;display:inline-block;overflow-wrap:anywhere}
+.launch{align-self:flex-start}
+.box{width:min(720px,96vw);max-height:92dvh;background:#0d1a29;color:#f2f7ff;border:1px solid #40556c;border-radius:21px;padding:0;overscroll-behavior:contain;overflow-wrap:anywhere;color-scheme:dark;--accent:#91e5cc}
+.box::backdrop{background:#030b17c9}
+.box[data-career=true]{--accent:#d5b3ff}
+.box *{box-sizing:border-box;min-width:0}
+.box header{background:#0d1a29;position:sticky;top:0;z-index:2;padding:14px 18px;border-bottom:1px solid #35465b}
+.box header div,.line{display:flex;align-items:center;flex-wrap:wrap;gap:8px;justify-content:space-between}
+.box nav,.actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.box nav button,.box button[data-soft],.box a{background:#22364c;color:#e6efff;font-size:14px;padding:10px 12px}
+.box nav button[aria-pressed=true]{background:var(--accent);color:#122232}
+.box button:disabled{opacity:.55;cursor:wait}
+.box fieldset{padding:0 18px 16px;margin:0;border:0}
+.box h2,.box h3,.box p{margin:8px 0;line-height:1.4}
+.box h2{font-size:21px}
+.box h3{font-size:18px;color:var(--accent)}
+.box small,.box p{color:#c8d7e9}
+.box form,.box article{padding:15px;background:#15273a;border-radius:15px;margin:12px 0;border:1px solid #314960}
+.box label{display:block;margin:10px 0}
+.box input:not([type=checkbox]),.box select,.box textarea{display:block;background:#0c1827;border:1px solid #516782;color:white;font:inherit;font-size:16px;border-radius:10px;padding:11px;width:100%;margin:5px 0 10px}
+.box input[type=checkbox]{accent-color:var(--accent);width:20px;height:20px;vertical-align:middle}
+.box textarea{resize:vertical;min-height:90px}
+.box summary{cursor:pointer;padding:9px 0;font-weight:650}
+.box progress{width:100%;accent-color:var(--accent)}
+.box footer{padding:0 18px 20px}
+.box [role=alert]{color:#ffccaa}
+.box details p{white-space:pre-wrap}
+@media(max-width:480px){.box header{padding:10px}.box nav button{flex:1 1 40%;padding:8px}.box fieldset{padding:0 10px 10px}.box form,.box article{padding:12px}}

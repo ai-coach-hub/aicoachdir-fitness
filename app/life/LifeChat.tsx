@@ -1,4 +1,5 @@
 "use client";
+import CoachTools from "@/components/CoachTools";
 import ChatHistory from "@/components/ChatHistory";
 import {FormEvent,useEffect,useRef,useState} from "react";
 import styles from "./LifeChat.module.css";
@@ -167,6 +168,7 @@ export default function LifeChat({privatePreview=false,initialGoals=false}:{priv
   </aside>
   <div className={styles.chatPanel}>
    <h1 style={{margin:0}}>AI Coaching for Life</h1>
+   {!privatePreview&&<CoachTools coach="life" draft={input} disabled={busy||openingThread} insert={setInput}/>}
    <p style={{color:"var(--muted)",margin:0}}>{privatePreview ? "Private test • goals, habits and accountability" : "Goals, habits and accountability"}</p>
    {privatePreview&&usageTest&&!usageTest.active&&<button type="button" disabled={startingTest||busy} onClick={()=>void startUsageTest()}>Start optional 3-use test</button>}
    {privatePreview&&usageTest?.active&&<p role="status" style={{margin:0}}>Private AI uses left: {usageTest.remaining} of {usageTest.limit}. {usageTest.used} completed{usageTest.pending>0 ? `; ${usageTest.pending} pending verification` : ""}. Saved-memory recall remains free.</p>}

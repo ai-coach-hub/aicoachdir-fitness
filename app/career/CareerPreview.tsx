@@ -1,4 +1,5 @@
 'use client';
+import CoachTools from "@/components/CoachTools";
 import ChatHistory from '@/components/ChatHistory';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useAuth } from '@clerk/nextjs';
@@ -111,7 +112,8 @@ export default function CareerPreview() {
       }
     });
   }
-  return <section className={styles.layout}>
+  return <><CoachTools coach="career" draft={message} disabled={busy||loading||reading} insert={text=>{if(!ready)select("");setMessage(text)}}/>
+  <section className={styles.layout}>
     <aside id="plan" className={styles.panel}><h2>My Career Plan</h2><p>{items.filter(i=>i.completed).length} of {items.length} completed</p>
       <form onSubmit={add} className={styles.form}><label>New item<input required maxLength={500} value={title} onChange={e=>setTitle(e.target.value)}/></label><label>Type<select value={kind} onChange={e=>setKind(e.target.value as Item['kind'])}><option value="goal">Goal</option><option value="action">Action step</option></select></label><label>Target date<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><button disabled={busy||loading||reading}>Save item</button></form>
       {items.map(i=><div className={styles.item} key={i.id}><label><input type="checkbox" disabled={busy||loading||reading} checked={i.completed} onChange={e=>void run(()=>save({...i,completed:e.target.checked}))}/>{i.title}</label><small>{i.kind}{i.target_date?' · '+i.target_date:''}</small><button type="button" disabled={busy||loading||reading} onClick={()=>{const next=window.prompt('Edit item',i.title);if(next?.trim())void run(()=>save({...i,title:next}));}}>Edit</button><button type="button" disabled={busy||loading||reading} onClick={()=>{if(window.confirm('Remove this item?'))void run(async()=>{await api('/api/career/plan',{id:i.id,remove:true});await refresh();});}}>Remove</button></div>)}
@@ -128,5 +130,5 @@ export default function CareerPreview() {
       {reading&&<p role="status">Reading document…</p>}{docError&&<p role="alert">{docError}</p>}
       {limitReached?<p role="alert">Preview message limit reached or duplicate request blocked. No new message was sent. You can still review your draft.</p>:error&&<p role="alert">{error}</p>}
       <label>Message<textarea rows={3} data-coach-message="Career" enterKeyHint="enter" aria-label="Message Career Coach" placeholder="Message your career coach…" disabled={reading||!ready||loading||busy} value={message} onChange={e=>setMessage(e.target.value)} maxLength={6000} required/></label><small>{message.length} / 6,000 characters</small><button type="submit" disabled={limitReached||reading||!ready||loading||busy||!message.trim()}>{busy?'Working…':'Send'}</button></form></section>
-  </section>;
+  </section></>;
 }
