@@ -10,7 +10,7 @@ import styles from "./MemberDock.module.css";
 const tabs = [
   ["Home", "/dashboard", "M3 10 12 3l9 7v11h-6v-7H9v7H3Z"],
   ["Coaches", "/dashboard#coaches", "M4 4h16v13H9l-5 4ZM8 9h8M8 13h5"],
-  ["Saved", "/dashboard#tools", "M6 3h12v18l-6-4-6 4Z"],
+  ["My Tools", "/dashboard#tools", "M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z"],
   ["Reminders", "/reminders", "M4 17h16l-2-3V9a6 6 0 0 0-12 0v5ZM10 21h4"],
   ["Account", "/manage-subscription", "M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 7 0 0 1 16 0"]
 ] as const;
