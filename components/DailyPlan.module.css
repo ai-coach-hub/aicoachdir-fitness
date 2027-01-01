@@ -23,3 +23,14 @@
 .hiddenList .row{margin-top:10px;scroll-margin-top:30px}
 .hiddenList .row:target{color:#9ce8cf}
 .grid>.tile:last-child:nth-child(odd){grid-column:1/-1}
+
+.wrap .review{padding:0 16px 12px;border:1px solid #374c62;border-radius:16px;background:#101f30}
+.review summary{color:#9ce8cf;line-height:1.45}
+.range{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.range button[aria-pressed=true]{color:#0f2631;background:#9ce8cf}
+.result{border-top:1px solid #374c62;padding:12px 0;overflow-wrap:anywhere}
+.result progress{accent-color:#9ce8cf;width:100%;height:10px;margin:6px 0}
+.result a{background:transparent;color:#d7b9fc;text-decoration:underline;padding-left:0}
+.wrap button,.wrap a{min-height:44px;box-sizing:border-box}
+.wrap summary{line-height:1.45}
+.wrap :focus-visible{outline:2px solid #9ce8cf;outline-offset:3px}

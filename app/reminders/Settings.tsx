@@ -77,7 +77,7 @@ export default function Settings({publicKey,life,career}:{publicKey:string;life:
   return <main className={styles.shell}>
     <Link href="/dashboard">← Member dashboard</Link>
     <h1>Coach reminders</h1>
-    <p>Choose your coach check-ins and an optional Sunday recap. These notifications use zero coaching messages.</p>
+    <p>Choose your coach check-ins and an optional Sunday recap. These notifications use zero coaching messages. Completing, skipping or moving a priority to tomorrow silences that coach’s remaining reminder for today.</p>
     <p>Settings apply to this device. Coach names and prompts may appear on your lock screen, even after sign-out. Turn them off before sharing your device.</p>
     {zone&&<p>Times in <strong>{zone.replaceAll("_"," ")}</strong> {zone!==local&&<button onClick={()=>{setZone(local);setStatus("Unsaved changes")}}>Use {local}</button>}</p>}
     {ready&&<div className={styles.grid}>{rows.map(({coach,days,time,enabled})=>

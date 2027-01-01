@@ -43,8 +43,11 @@ export async function deliver(e:Event){
     SET delivered=jsonb_set(delivered,ARRAY[${e.coach}::text],to_jsonb(${e.day}::text))
     WHERE revision=${e.revision}::uuid AND coalesce(delivered->>${e.coach}::text,'') < ${e.day}
     AND EXISTS(SELECT 1 FROM public.coach_tool_members m WHERE m.clerk_user_id=r.member_id AND m.access_active)
-    RETURNING subscription,member_id`;
-  if(!device||!validEndpoint(device.subscription.endpoint)) return;
+    RETURNING subscription,member_id,
+      EXISTS(SELECT 1 FROM public.coach_personal d WHERE d.member_id=r.member_id
+       AND d.coach=${e.coach} AND d.slot=${e.day}
+       AND (d.details->>'done'='true' OR d.details->>'tomorrow'='true' OR d.details->>'step'='Skip today')) AS quiet`;
+  if(!device||device.quiet||!validEndpoint(device.subscription.endpoint)) return;
   const info={...coaches[e.coach]};
   // Keep names, goal text and private notes off the lock screen.
   if(e.coach==="life"||e.coach==="career"){
