@@ -31,14 +31,24 @@ export async function GET(req:Request){
   try{
     const ctx=await context(req);
     if(!ctx)return fail(403);
-    const {sql,id,email,today,life,career,zone}=ctx;
+    const {sql,id,email,today,zone}=ctx;
+    const scope=new URL(req.url).searchParams.get("scope");
+    const life=ctx.life&&scope!=="career",career=ctx.career&&scope!=="life";
+    const counts=new URL(req.url).searchParams.get("counts");
+    if(counts){
+      if(!/^\d{4}-\d\d-\d\d$/.test(counts)||!(scope==="career"?career:scope==="life"&&life))return fail(403);
+      const [aggregate]=await sql`SELECT count(*)::int AS total FROM member_progress
+        WHERE member_id=${id} AND kind=${career?"application":"check"}
+        AND created_day BETWEEN ${counts}::date AND (${counts}::date+6)`;
+      return reply({life,career,count:aggregate.total});
+    }
     const keys=monthKeys(today);
     const [rows,goals,months,plan]=await Promise.all([
       sql`SELECT kind,item_key,label,score,prep,created_day::text,changed_day::text,version FROM member_progress
-        WHERE member_id=${id} AND (kind='target' OR (${life} AND kind IN ('check','goal','habit')) OR (${career} AND kind='application'))
+        WHERE member_id=${id} AND ((kind='target' AND ${!scope}) OR (${life} AND kind IN ('check','goal','habit')) OR (${career} AND kind='application'))
         ORDER BY created_day DESC,item_key`,
       life?goalsFor(id).catch(()=>null):null,
-      sql`SELECT month_key,budget_json FROM budget_member_months WHERE member_email=${email}
+      scope?null:sql`SELECT month_key,budget_json FROM budget_member_months WHERE member_email=${email}
         AND month_key IN (${keys[0]},${keys[1]},${keys[2]})`
         .then(data=>data.map(m=>summarizeBudget(m.month_key,m.budget_json))).catch(()=>null),
       career?sql`SELECT completed,(updated_at AT TIME ZONE ${zone})::date::text AS updated FROM career_plan_items WHERE member_id=${id}`.then(data=>data).catch(()=>null):null

@@ -43,9 +43,21 @@ export async function deliver(e:Event){
     SET delivered=jsonb_set(delivered,ARRAY[${e.coach}::text],to_jsonb(${e.day}::text))
     WHERE revision=${e.revision}::uuid AND coalesce(delivered->>${e.coach}::text,'') < ${e.day}
     AND EXISTS(SELECT 1 FROM public.coach_tool_members m WHERE m.clerk_user_id=r.member_id AND m.access_active)
-    RETURNING subscription`;
+    RETURNING subscription,member_id`;
   if(!device||!validEndpoint(device.subscription.endpoint)) return;
-  const info=coaches[e.coach];
+  const info={...coaches[e.coach]};
+  // Keep names, goal text and private notes off the lock screen.
+  if(e.coach==="life"||e.coach==="career"){
+    try{
+      const [focus]=e.coach==="life"
+        ?await sql`SELECT EXISTS(SELECT 1 FROM coach_journal_entries WHERE member_id=${device.member_id}
+          AND kind='daily' AND entry_id=${e.day}) AS complete`
+        :await sql`SELECT EXISTS(SELECT 1 FROM coach_journal_entries WHERE member_id=${device.member_id}
+          AND kind='interview' AND payload->>'date' BETWEEN ${e.day} AND (${e.day}::date+2)::text) AS upcoming`;
+      if(focus.complete)info.body="Check-in saved. Review your next step or check off a habit.";
+      if(focus.upcoming)info.body="Have a minute to practice before your upcoming interview?";
+    }catch{/* Deliver the standard reminder if progress is unavailable. */}
+  }
   try{
     await webpush.sendNotification(device.subscription,JSON.stringify({...info,coach:e.coach}),{
       TTL:1200,timeout:10000,vapidDetails:{subject:"https://www.aicoachdir.com/contact",

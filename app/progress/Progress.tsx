@@ -91,6 +91,10 @@ export default function Progress(){
       {workouts!==undefined&&<p>{workouts>=aim?"You reached your weekly workout target.":prior?"You logged "+workouts+" of "+aim+" workouts.":(aim-workouts)+" more to reach your weekly workout target."}</p>}
       {data.life&&<p>{activeDays ? "Habit check-ins on "+activeDays+" "+(activeDays===1?"day.":"days."):"No habit check-ins recorded for this week."} {weeklyMilestones>0&&("Goals reached: "+weeklyMilestones+".")}</p>}
       {data.career&&plan&&<p>Completed career tasks updated during this period: {planUpdates}.</p>}
+      <div className={s.row}>
+        {data.life&&<a href={"/life#"+(prior?"last-week":"weekly")}>Life report →</a>}
+        {data.career&&<a href={"/career#"+(prior?"last-week":"weekly")}>Career report →</a>}
+      </div>
       {!budgetCovered&&<small>Weekly spending needs a saved budget for each month in the week.</small>}
     </section>
     {feedback}
