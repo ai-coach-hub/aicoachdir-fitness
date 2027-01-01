@@ -28,13 +28,18 @@ export default function CareerPreview() {
     return list.length===1?list[0].thread_id:null;
   }
   async function api(path:string,body?:unknown) {
-    const token=await getToken();
-    if(!token) throw Error('Your session expired. Reload the preview.');
-    const r=await fetch(path,{
+    const token=await getToken()||await getToken({skipCache:true});
+    if(!token) throw Error('Reconnect or sign in again. Your request wasn’t sent.');
+    const request=(token:string)=>fetch(path,{
       method:body===undefined?'GET':'POST',cache:'no-store',redirect:'error',
       headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
       body:JSON.stringify(body)
     });
+    let r=await request(token);
+    if(body===undefined&&r.status===401){
+      const fresh=await getToken({skipCache:true});
+      if(fresh)r=await request(fresh);
+    }
     const data=await r.json();
     if(r.status===429 && data.error?.startsWith('Private allowance')){
       setLimitReached(true);
@@ -65,7 +70,11 @@ export default function CareerPreview() {
   },[key]);
   useEffect(()=>{if(location.hash!=="#plan" && turns.length)end.current?.scrollIntoView({block:'nearest'});},[turns]);
   async function run(fn:()=>Promise<void>){if(lock.current)return;lock.current=true;setBusy(true);setError('');try{await fn();}catch(e){setError(e instanceof Error?e.message:'Request failed.');}finally{lock.current=false;setBusy(false);}}
-  async function save(item:Item){await api('/api/career/plan',item);await refresh();}
+  async function save(item:Item){
+    await api('/api/career/plan',item);
+    try{setItems((await api('/api/career/plan')).items)}
+    catch{throw Error('Plan saved. Refresh to see the latest changes.')}
+  }
   function add(e:FormEvent){e.preventDefault();void run(async()=>{await save({id:crypto.randomUUID(),title,kind,target_date:date||null,completed:false});setTitle('');setDate('');});}
   function open(id:string){void run(async()=>{const h=await api('/api/career/chat?thread='+encodeURIComponent(id));select(id);setNotice("");setMessage("");setTurns(h.turns);pending.current=null;});}
   const [reading,setReading]=useState(false);

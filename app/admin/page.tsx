@@ -1,3 +1,5 @@
+import Engagement from "./Engagement";
+import {Suspense} from "react";
 import {pendingCount} from "@/lib/deletionRequests";
 import {currentUser} from "@clerk/nextjs/server";
 import {notFound} from "next/navigation";
@@ -66,6 +68,7 @@ export default async function Owner(){
       {counts.map(c=><div key={c.coach} className={s.bar}><span>{c.coach}</span><progress aria-label={c.coach} value={c.total} max={Math.max(1,...counts.map(x=>x.total))}/><b>{c.total}</b></div>)}
       <small>Counts completed requests in the shared message meter. Excludes reminders and page views. Test accounts using live features may be included.</small>
     </section>
+    <Suspense fallback={<p>Loading return visits…</p>}><Engagement/></Suspense>
     <Cost count={Number(engagement.total)}/>
   </main>
 }

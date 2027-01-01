@@ -1,3 +1,4 @@
+import {fixtures} from "./member-fixtures.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import ts from "typescript";
@@ -11,6 +12,7 @@ function moduleFrom(path, deps={}, globals={}) {
  }).outputText;
  const module={exports:{}};
  const require=(name)=>{
+    if(Object.hasOwn(fixtures,name))return fixtures[name];
   if(!Object.hasOwn(deps,name))throw new Error("Unexpected module: "+name);
   return deps[name];
  };
@@ -57,7 +59,7 @@ function mockLifeEnvironment(){
    messages.push({id:++serial,member_id:member,conversation_id,role,body,created_at:new Date().toISOString()});
    return [];
   }
-  if(query.startsWith("SELECT id,title,updated_at FROM life_chat_threads")){
+  if(query.startsWith("SELECT t.id,coalesce(s.custom_title,t.title) AS title,t.updated_at,s.archived FROM life_chat_threads t")){
    const [member]=values;
    return threads.filter(t=>t.member_id===member).slice().sort((a,b)=>b.updated_at.localeCompare(a.updated_at)).slice(0,50);
   }

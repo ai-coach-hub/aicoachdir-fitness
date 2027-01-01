@@ -1,5 +1,5 @@
 "use client";
-import {useState} from "react";
+import {useRef,useState} from "react";
 import s from "./start.module.css";
 
 const choices=[
@@ -9,13 +9,14 @@ const choices=[
   {key:"career",name:"Career",prompt:"Prepare for my next role",example:"Practice two interview questions",path:"/career#plan",action:"Open my career plan"}
 ];
 export type Plan={focus:string;goal:string;pace:number};
-export default function StartPlan({initial,fresh,life,career}:{initial:Plan|null;fresh:boolean;life:boolean;career:boolean}){
+export default function StartPlan({initial,fresh,life,career,memberId}:{memberId:string;initial:Plan|null;fresh:boolean;life:boolean;career:boolean}){
   const available=choices.filter(c=>c.key==="career"?career:c.key==="life"?life:true);
   const [plan,setPlan]=useState(initial);
   const [editing,setEditing]=useState(!initial&&fresh);
   const [focus,setFocus]=useState(initial?.focus||"");
   const [goal,setGoal]=useState(initial?.goal||"");
   const [pace,setPace]=useState(initial?.pace||3);
+  const saving=useRef(false);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState(false);
   const selected=available.find(c=>c.key===focus);
@@ -25,24 +26,26 @@ export default function StartPlan({initial,fresh,life,career}:{initial:Plan|null
     setEditing(true);setError(false);
   }
   async function save(skip=false){
-    if(busy||(!skip&&!selected))return;
+    if(saving.current||busy||(!skip&&!selected))return;
+    saving.current=true;
     const next=skip?{focus:"skip",goal:"",pace:3}:{focus,goal:goal.trim(),pace};
     setBusy(true);setError(false);
     try{
-      const res=await fetch("/api/onboarding",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(next)});
+      const res=await fetch("/api/onboarding",{method:"POST",headers:{"content-type":"application/json","X-Daily-Member":memberId},signal:AbortSignal.timeout?.(20000),body:JSON.stringify(next)});
       if(res.status!==204)throw Error();
       setPlan(next);setEditing(false);
-    }catch{setError(true)}finally{setBusy(false)}
+    }catch{setError(true)}finally{saving.current=false;setBusy(false)}
   }
   if(!editing&&(!plan||!current))return <button className={s.open} onClick={edit}>Set up my coaching plan →</button>;
   return <section className={s.card}>
     {editing?<form onSubmit={e=>{e.preventDefault();void save()}}>
       <h2>Where would you like to start?</h2>
-      <p>Pick a focus. You can still use all your available coaches.</p>
+      <p>Choose one starting point. Use the example or add your own goal.</p>
       <div className={s.choices}>{available.map(c=><button type="button" disabled={busy} key={c.key}
-        aria-pressed={focus===c.key} onClick={()=>setFocus(c.key)}><b>{c.name}</b>{c.prompt}</button>)}</div>
+        aria-pressed={focus===c.key} onClick={()=>{if(c.key!==focus){setGoal("");setFocus(c.key)}}}><b>{c.name}</b>{c.prompt}</button>)}</div>
       {selected&&<>
-        <label>What’s your first goal?
+        <button type="button" disabled={busy} onClick={()=>setGoal(selected.example)}>Use example · {selected.example}</button>
+        <label>My first goal (optional)
           <input disabled={busy} value={goal} placeholder={selected.example} maxLength={180} onChange={e=>setGoal(e.target.value)}/>
         </label>
         <label>How often will you work on it?
@@ -53,6 +56,7 @@ export default function StartPlan({initial,fresh,life,career}:{initial:Plan|null
         <p>This saves a dashboard goal. It won’t send a chat message or turn on reminders.</p>
       </>}
       <div className={s.actions}>
+        {selected&&!busy&&<a href={selected.path}>Open {selected.name} tools without saving →</a>}
         <button disabled={busy||!selected} type="submit">{busy?"Saving…":"Save my plan"}</button>
         <button disabled={busy} type="button" onClick={()=>plan?setEditing(false):void save(true)}>{plan?"Cancel":"Skip for now"}</button>
         {current&&<button type="button" disabled={busy} onClick={()=>{if(window.confirm("Clear this dashboard goal and weekly plan?"))void save(true)}}>Clear plan</button>}

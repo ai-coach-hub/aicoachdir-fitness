@@ -14,6 +14,7 @@ function component(path,env){
  }}).outputText;
  const m={exports:{}};
  const imports={
+  "@/lib/coachTrial":{trialsEnabled:()=>false},
   "react/jsx-runtime":reactRuntime,
   "next/image":{default:function Image(){}},
   "next/link":{default:function Link(){}},

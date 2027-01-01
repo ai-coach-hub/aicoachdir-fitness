@@ -32,7 +32,7 @@ function lifeStore({branch=PROD_BRANCH,env=live}={}){
   const sql=async(strings,...args)=>{
     const query=strings.join(" ? ");calls.push({query,args});
     if(query.includes("current_setting("))return [{branch_id:branch}];
-    if(query.includes("SELECT id,title,updated_at FROM life_chat_threads"))
+    if(query.includes("SELECT t.id,coalesce(s.custom_title,t.title) AS title,t.updated_at,s.archived FROM life_chat_threads t"))
       return [{id:"life-coach-demo_01234567",title:"Private check",updated_at:"2026-10-22T00:00:00Z"}];
     throw Error("Unrecognized SQL");
   };
@@ -52,6 +52,7 @@ function wallet({branch=PROD_BRANCH,env=live}={}){
     throw Error("Unexpected SQL");
   };
   const api=load("lib/sharedUsageMeter.ts",env,{
+    "./coachTrial":{trialFor:async()=>null},
     "./fitnessMembershipDb":{
       membershipDb:()=>sql,
       getFitnessMembership:async()=>({

@@ -1,3 +1,4 @@
+import {fixtures} from "./member-fixtures.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -40,6 +41,7 @@ function route({legacy=false,signedIn=true,access=true,historyFail=false,writeRe
   module,exports:module.exports,console:{info(){},warn(){},error(){}},Request,Response,Headers,URL,AbortSignal,AbortController,Buffer,Date:FixedDate,Intl,crypto,setTimeout,clearTimeout,fetch:fetchImpl,
   process:{env:{PICKAXE_WORKSPACE_API_TOKEN:'test-workspace'}},
   require(name){
+    if(Object.hasOwn(fixtures,name))return fixtures[name];
    if(name==='node:crypto')return crypto;
    if(name==='node:util')return {isDeepStrictEqual:(a,b)=>isDeepStrictEqual(copy(a),copy(b))};
    if(name==='@clerk/nextjs/server')return {currentUser:async()=>signedIn?{id:'test-user',primaryEmailAddressId:'p',emailAddresses:[{id:'p',emailAddress:MEMBER}]}:null};
@@ -147,6 +149,7 @@ function renderPage(savedPlan=plan,active=null){
  const states=[],setters=[],m={exports:{}};let index=0;
  const react={useState(initial){const i=index++;const v=i===0?'workouts':i===8?savedPlan:i===9?[old]:i===20?active:typeof initial==='function'?initial():initial;states[i]=v;return [v,next=>{setters.push([i,typeof next==='function'?next(states[i]):next]);}];},useMemo:fn=>fn(),useRef:value=>({current:value}),useEffect(){}};
  vm.runInNewContext(pageCode,{module:m,exports:m.exports,console,Date:FixedDate,Intl,crypto,Request,Response,fetch:async()=>{throw new Error('opening a workout must not save it');},require(n){
+    if(Object.hasOwn(fixtures,n))return fixtures[n];
   if(n==='react')return react;if(n==='react/jsx-runtime')return{jsx,jsxs:jsx,Fragment:'fragment'};
   if(n==='next/link')return{__esModule:true,default:'a'};if(n==='@clerk/nextjs')return{useClerk:()=>({signOut(){}})};
   if(n==='@/components/WorkoutHistoryList')return{__esModule:true,default:historyModule.exports.default};

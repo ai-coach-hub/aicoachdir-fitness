@@ -18,7 +18,7 @@ export type SharedUpdate={event:string,to:Coach[],expires:number};
 export type Profile={support?:string,link?:SharedUpdate,goal:string,focus:string,style:string,limits:string,pace:number,share:boolean};
 export type Check={done:boolean,step:string,barrier:string,mood:string,energy:string,recovery:string,evening:string,tomorrow?:boolean};
 export type Saved<T>={details:T,version:number,slot:string};
-export type Card={reviews?:Review[],upcoming?:string,coach:Coach,hidden:boolean,visibilityVersion:number,profile?:Saved<Profile>,log:Saved<Check>[],title:string,notes:string[],action:string,href:string,stat:string};
+export type Card={weekStart?:string,win?:string,reviews?:Review[],upcoming?:string,coach:Coach,hidden:boolean,visibilityVersion:number,profile?:Saved<Profile>,log:Saved<Check>[],title:string,notes:string[],action:string,href:string,stat:string};
 export function validate(c:Coach,profile:boolean,d:unknown){
  if(!keys.includes(c)||!d||typeof d!=="object"||Array.isArray(d))return false;
  const v=d as Record<string,unknown>;

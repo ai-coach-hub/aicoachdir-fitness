@@ -14,3 +14,7 @@
 .actions>:first-child{background:#d6b0fb;color:#1d102d;font-weight:700}
 .card button:disabled{opacity:.52;cursor:default}
 @media(max-width:640px){.choices{grid-template-columns:repeat(2,minmax(0,1fr))}.card .choices button{padding:10px}}
+.card{margin:16px 0;padding:18px;overflow-wrap:anywhere}
+.card h2{font-size:1.2rem;margin:8px 0}
+.card button,.card a{min-height:44px}
+.card input,.card select{box-sizing:border-box;max-width:100%}

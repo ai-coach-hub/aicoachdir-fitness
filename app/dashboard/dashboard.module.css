@@ -57,3 +57,7 @@ body:not(:has(a[href="/dashboard#tools"][aria-current="location"])) .tools > a:i
 }
 
 .section{scroll-margin-top:18px}
+.hero{padding:clamp(16px,3vw,32px);margin-bottom:18px}
+.hero h1{font-size:clamp(1.5rem,3vw,2.4rem);margin:0 0 8px}
+.hero p{margin:6px 0 12px;line-height:1.45}
+.hero .reminder{font-size:14px;padding:10px 12px;min-height:44px}

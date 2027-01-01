@@ -1,3 +1,4 @@
+import {fixtures} from "./member-fixtures.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -29,6 +30,7 @@ function load(fetchImpl = async () => { throw new Error('Unexpected network requ
     fetch: fetchImpl,
     process: { env: { PICKAXE_WORKSPACE_API_TOKEN: 'test-workspace-key', PICKAXE_FITNESS_COACH_DEPLOYMENT_ID: 'test-deployment-key' } },
     require: (name) => {
+    if(Object.hasOwn(fixtures,name))return fixtures[name];
       if (name === 'node:crypto') return crypto;
       // Cross-realm objects must be compared structurally, not by VM prototypes.
       if (name === 'node:util') return { isDeepStrictEqual: (a, b) => isDeepStrictEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b))) };

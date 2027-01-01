@@ -1,3 +1,4 @@
+import {fixtures} from "./member-fixtures.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -44,6 +45,7 @@ function hub(fetchImpl) {
     document: { ...eventTarget, visibilityState: 'visible' },
     __capture: (value) => { capture = value; },
     require: (name) => {
+    if(Object.hasOwn(fixtures,name))return fixtures[name];
       if (name === 'react') return react;
       if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx, Fragment: 'Fragment' };
       if (name === 'next/link') return { __esModule: true, default: 'a' };

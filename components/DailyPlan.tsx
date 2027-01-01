@@ -1,11 +1,17 @@
 "use client";
 import {useEffect,useState,useRef} from "react";
 import {names,keys,periods,suggestion,smallStep,supportOptions,events,connected,choices,styleOptions,barriers,recovery,energy,moods,type Card,type Check,type Coach} from "@/lib/daily";
+import HomeHighlights from "./HomeHighlights";
 import s from "./DailyPlan.module.css";
 
 const zone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";
 async function api(memberId:string,body?:object){
- const res=await fetch("/api/daily",{method:body?"POST":"GET",cache:"no-store",signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(20000):undefined,headers:{"Content-Type":"application/json","X-Progress-Zone":zone(),"X-Daily-Member":memberId},body:JSON.stringify(body)});
+ const request=()=>fetch("/api/daily",{method:body?"POST":"GET",cache:"no-store",signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(20000):undefined,headers:{"Content-Type":"application/json","X-Progress-Zone":zone(),"X-Daily-Member":memberId},body:JSON.stringify(body)});
+ let res=await request();
+ if(!body&&res.status===401){
+  await new Promise(resolve=>setTimeout(resolve,600));
+  res=await request();
+ }
  if(!res.ok)throw Error(res.status===409?"The day or saved details changed. Refresh to see the latest version.":"Unable to confirm the update. Check your connection and refresh.");
  return await res.json();
 }
@@ -27,6 +33,7 @@ export default function DailyPlan({memberId}:{memberId:string}){
    requestAnimationFrame(()=>{if(keys.some(k=>location.hash==="#daily-"+k)){
     const node=document.getElementById(location.hash.slice(1));
     if(node?.closest("details"))node.closest("details")!.open=true;
+    node?.querySelector("details[data-more]")?.setAttribute("open","");
     node?.querySelector("details[data-profile]")?.setAttribute("open","");
     node?.scrollIntoView({block:"start"});
    }});
@@ -53,7 +60,10 @@ export default function DailyPlan({memberId}:{memberId:string}){
  async function save(coach:Coach,slot:string,version:number,details:object,remove=false){
   if(lock.current)return;
   lock.current=true;setBusy(coach);setNotice("");setMessage("");setIssue("");
-  try{await api(memberId,{coach,slot,version,details,remove});await load();dirty.current=false;setMessage(coach);
+  try{
+   await api(memberId,{coach,slot,version,details,remove});
+   try{await load()}catch{throw Error("Saved. Refresh to see your changes before making another edit.")}
+   dirty.current=false;setMessage(coach);
    if(slot==="visibility")setNotice(names[coach]+(("hidden" in details&&details.hidden)?" hidden from today’s priorities until you restore it.":" restored."));}
   catch(e){setIssue(e instanceof Error&&e.name==="TimeoutError"?"The connection timed out. Refresh to check whether it saved.":e instanceof Error?e.message:"Could not save.");setMessage(coach)}
   finally{lock.current=false;setBusy("")}
@@ -64,6 +74,7 @@ export default function DailyPlan({memberId}:{memberId:string}){
  const hidden=cards.filter(c=>c.hidden),visible=cards.filter(c=>!c.hidden);
  const toggle=(card:Card)=>void save(card.coach,"visibility",card.visibilityVersion,{hidden:!card.hidden});
  return <section className={s.wrap} aria-label="Daily priorities" onChange={()=>{dirty.current=true}}>
+  <HomeHighlights memberId={memberId} cards={visible} today={today}/>
   <div className={s.row}><h2>Today’s priorities</h2><small>{new Date(today+"T12:00:00Z").toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",timeZone:"UTC"})}</small></div>
   {visible.length>0&&<small>Pick what fits. Done, skip or tomorrow quiets that coach’s reminder for today. Hiding only changes this page.</small>}
   {visible.length>0&&<details className={s.review}>
@@ -129,6 +140,7 @@ export default function DailyPlan({memberId}:{memberId:string}){
     {skipped&&<button disabled={!!busy} onClick={()=>void update({step:""})}>Show suggestion</button>}
     {!paused&&!quiet&&!(coach==="fitness"&&v?.recovery&&v.recovery!=="Ready")&&ideas.map(x=><div key={x.source}><small>{names[x.source]} · {x.event} · {x.idea}</small>{step!==x.idea&&<button disabled={!!busy} onClick={()=>void update({step:x.idea})}>Use this idea</button>}</div>)}
     {!paused&&!quiet&&notes.map(n=><small key={n}>{n}</small>)}
+    <details data-more><summary>Check-in & settings</summary>
     <details><summary>{coach==="life"?"Morning & evening check-in":coach==="fitness"?"Check recovery & edit step":"Check in & edit step"}</summary>
      <form key={today+(r?.version||0)} onSubmit={e=>{
       e.preventDefault();const f=new FormData(e.currentTarget);
@@ -179,6 +191,7 @@ export default function DailyPlan({memberId}:{memberId:string}){
       <button type="submit" disabled={!!busy}>{activeLink?"Replace and restart sharing":"Share for seven days"}</button>
      </form>
     </>}
+    </details>
     </details>
     {message===coach&&issue?feedback:<small role="status">{busy===coach?"Saving…":message===coach?"Saved":""}</small>}
    </article>

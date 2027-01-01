@@ -25,6 +25,7 @@ function world({periodStart=oldStart,cutover=launch,mode="rolling_renewal",openi
  let lookups=0;
  const record={access_active:memberActive,stripe_status:"active",stripe_customer_id:"cus_Verified",stripe_subscription_id:"sub_Verified"};
  const dependencies={
+  "./coachTrial":{trialFor:async()=>null},
   "./fitnessMembershipDb":{membershipDb:()=>sql,
     getFitnessMembership:async()=>memberPresent?record:null,
     memberHasFitnessAccess:async()=>{lookups++;return true;}},

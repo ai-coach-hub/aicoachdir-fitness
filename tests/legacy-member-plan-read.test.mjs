@@ -1,3 +1,4 @@
+import {fixtures} from "./member-fixtures.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -99,6 +100,7 @@ function route({signedIn=true,access=true,existing=null}={}){
     Buffer,Date,Intl,crypto,setTimeout,clearTimeout,fetch:fetchImpl,
     process:{env:{PICKAXE_WORKSPACE_API_TOKEN:'test'}},
     require(name){
+    if(Object.hasOwn(fixtures,name))return fixtures[name];
       if(name==='node:crypto')return crypto;
       if(name==='node:util')return{isDeepStrictEqual};
       if(name==='@clerk/nextjs/server')return{currentUser:async()=>signedIn?{id:'member',emailAddresses:[{id:'p',emailAddress:MEMBER}],primaryEmailAddressId:'p'}:null};

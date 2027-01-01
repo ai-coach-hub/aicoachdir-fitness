@@ -113,7 +113,7 @@ test("memory replies happen before any Pickaxe request, with source tag",()=>{
  const generationCall=route.indexOf("completeLifeCoachRequest(token,promptMessage,email,id)",reply);
  assert.ok(provider>0 && direct>0 && reply>direct && token>reply && generationCall>token);
  assert.ok(route.includes("guardLifeMemoryDenial(rawAnswer,message,memories)"));
- assert.ok(route.includes("const promptMessage=prior||recalled ?"));
+ assert.ok(route.includes("const promptMessage=(prior||recalled ?"));
 });
 test("history proof is private, read-only and never calls Pickaxe",()=>{
  const route=load("app/api/life/chat/route.ts");
@@ -148,7 +148,8 @@ test("Life Coach chat fits narrow screens and supports low-friction typing",()=>
  assert.ok(ui.includes("!messages.length&&!input.trim()"));
  assert.ok(ui.includes("disabled={busy||openingThread}"));
  assert.ok(ui.includes("styles.chatPanel"));
- assert.ok(ui.includes("styles.threadList"));
+ assert.ok(ui.includes('<ChatHistory coach="life" items={threads}'));
+ assert.match(load("components/ChatHistory.tsx"),/minWidth:0/);
 });
 
 

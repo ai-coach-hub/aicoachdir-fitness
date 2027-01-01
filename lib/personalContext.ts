@@ -18,7 +18,7 @@ export function snapshotWorkout(member:string,plan:unknown,entries:unknown[]){
 }
 export async function personalContext(member:string,coach:Coach){
  if(process.env.VERCEL_ENV!=="production")return "";
- const tone="\nKeep accountability kind and specific. No guilt, shame or catch-up pressure. When useful, offer one realistic next step and a time to revisit it. Respect a pause.\n";
+ const tone="\nAnswer directly. Keep requested detail. Respect pauses. No guilt or catch-up pressure. Offer one doable next step and check-in time when useful.\n";
  try{
   const sql=membershipDb();
   const [row]=await sql`SELECT p.details,

@@ -1,5 +1,5 @@
 import {trialFor} from "@/lib/coachTrial";
-import {memberUsageDisplay} from "@/lib/memberUsageDisplay";
+import TrialOverview from "./TrialOverview";
 import {pendingCount} from "@/lib/deletionRequests";
 import DailyPlan from "@/components/DailyPlan";
 import StartPlan,{type Plan} from "./StartPlan";
@@ -30,8 +30,7 @@ export default async function DashboardPage() {
     return <main className="signup-shell"><h1>Membership check unavailable</h1><p>Your existing membership and saved work are unchanged.</p><Link href="/dashboard">Try again</Link></main>;
   }
   if (!allowed) redirect("/fitness/login");
-  const trial=await trialFor(email,user.id).catch(()=>null);
-  const meter=trial?.active?await memberUsageDisplay(email):null;
+  const trialCheck=trialFor(email,user.id).catch(()=>null);
   const careerAvailable=careerLive();
   let lifeAvailable = false;
   const lifeCheck=lifeTester().then(id=>id===user.id).catch(()=>false);
@@ -45,23 +44,19 @@ export default async function DashboardPage() {
       if(row)profile={fresh:!!row.fresh,initial:row.focus?{focus:row.focus,goal:row.goal,pace:row.pace}:null};
     }catch{ /* Keep existing member tools available if onboarding is down. */ }
   }
+  const trial=await trialCheck;
   lifeAvailable=await lifeCheck;
   return <main className={styles.shell}>
     <header className={styles.nav}><Link href="/dashboard" className={styles.brand}>AI Coach Directory</Link><nav aria-label="Member navigation"><a href="#coaches">Coaches</a><a href="#tools">My Tools</a><Link href="/manage-subscription">Account</Link></nav></header>
     <section className={styles.hero}>
-      <h1>Welcome back{user.firstName ? ", " + user.firstName : ""}.</h1>
-      {trial?.active?<div>
-        <p><strong>{trial.welcome?"Welcome Back Trial":"Free week"}</strong> · {meter?.kind==="shared" && meter.limit===30 ? meter.remaining+" of 30 messages left" : "30 messages shared across four coaches"}</p>
-        <p>Ends {new Date(trial.end).toLocaleString("en-US",{timeZone:"America/Chicago",dateStyle:"medium",timeStyle:"short"})} CT. No automatic charge.</p>
-        {meter?.kind==="shared" && !meter.remaining && <p>Keep using saved tools until your trial ends, or subscribe for more messages.</p>}
-        <Link href="/fitness/signup?paid=1" className={styles.reminder}>See paid plans</Link>
-      </div>:<p>What will you work on today?</p>}
+      <h1>{profile?.fresh&&!profile.initial?"Welcome":"Welcome back"}{user.firstName ? ", " + user.firstName : ""}.</h1>
+      {trial?.active?<TrialOverview email={email} trial={trial}/>:<p>Choose what fits today.</p>}
       <a href="/saved-tools.html" className={styles.reminder} style={{marginRight:10,marginBottom:8}}>Offline tools</a>
       <Link href="/progress" className={styles.reminder} style={{marginRight:10,marginBottom:8}}><SymbolIcon d="M4 20V12M12 20V4M20 20V8"/>My Progress</Link>
       <Link href="/reminders" className={styles.reminder}><SymbolIcon d="M4 17h16l-2-3V9a6 6 0 0 0-12 0v5ZM10 21h4"/>Coach Reminders</Link>
     </section>
+    {profile&&<StartPlan memberId={user.id} key={user.id} {...profile} life={lifeAvailable} career={careerAvailable}/>}
     <DailyPlan memberId={user.id} key={"daily-"+user.id}/>
-    {profile&&<StartPlan key={user.id} {...profile} life={lifeAvailable} career={careerAvailable}/>}
     {isDirectoryOwner(user)&&<a href="/admin" style={{display:"inline-block",padding:"14px 12px",color:"#dcbaff",fontWeight:700}}>Owner analytics →</a>}
     {isDirectoryOwner(user)&&<a href="/admin/deletions" style={{display:"inline-block",padding:14,color:"#ffd1de"}}>Deletion requests · {await pendingCount() ?? "Check queue"}</a>}
     <section aria-label="Quick access to your coaching" id="tools" className={styles.section}>
